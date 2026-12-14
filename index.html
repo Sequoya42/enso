@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ensō</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Ensō is a calm but hard logic puzzle in the style of Queens: place one ensō brush circle in every row, column and colour region so no two touch. Two hundred levels from 8x8 to 10x10, each with a single solution. Paper-and-ink look with bold, high-contrast patterned regions, double-tap to place, drag to cross out cells, level picker and best times.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#141312);--card:light-dark(#fffdf8,#201e1b);--card2:light-dark(#ebe5d8,#2d2a26);--ink:light-dark(#1f1c18,#efe9dd);--soft:light-dark(#77706a,#a59e94);--acc:#c8402a;--acc2:light-dark(#9c2f1d,#e0664e);--line:#1a1714;--good:#4f9a5a;--sh:light-dark(#dcd4c4,#0a0908)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Zen Maru Gothic",ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="enso" viewBox="0 0 64 64"><path d="M43 9.5C38 7 33 6.6 28 7.6 14.5 10.5 6 22.5 7.8 36c1.9 14 14.6 22.8 28.4 20.7 13.4-2 22.5-14.4 20.4-27.7-.9-5.5-3.3-9.8-6.9-13.4" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M49.7 15.6c1.5 1.7 2.9 3.6 3.8 5.7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M14 30c1-7 6-13 13-15" fill="none" stroke="var(--bgx,#fff)" stroke-width="1.2" stroke-linecap="round" opacity=".25"/></symbol></defs></svg>
+<style>
+main{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));min-height:100dvh;display:flex;flex-direction:column;gap:10px}
+.stage{display:flex;flex-direction:column;gap:10px;margin:auto 0}
+.top{display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;flex:1}
+.logo svg{width:34px;height:34px;flex:none}
+.logo h1{margin:0;font-size:26px;line-height:1;font-weight:700;letter-spacing:-.01em}
+.logo h1 span{color:var(--acc)}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--card);display:grid;place-items:center;box-shadow:0 3px 0 var(--sh);flex:none;transition:transform .12s}
+.ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sh)}
+.ib svg{width:22px;height:22px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:52px;background:var(--card);border-radius:18px;padding:8px 10px;box-shadow:0 3px 0 var(--sh)}
+.lvg{display:flex;align-items:stretch;background:var(--card2);border-radius:12px;flex:none}
+.lv{display:flex;align-items:center;gap:6px;border-radius:12px;padding:6px 6px;font-weight:600;white-space:nowrap}
+.nav{width:30px;display:grid;place-items:center;border-radius:12px;color:var(--soft)}.nav svg{width:16px;height:16px}.nav:disabled{opacity:.3}.nav:active{background:var(--sh)}
+.lv .ok{color:var(--good);font-weight:700}
+@media (max-width:374px){.lv .lw{display:none}.bar{gap:6px;padding:8px}}
+.lv small{font-weight:400;color:var(--soft);font-size:13px}
+.lv svg{width:14px;height:14px;opacity:.6}
+.chip{display:flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600;font-size:15px}
+.chip svg{width:16px;height:16px;opacity:.55}
+.sp{flex:1}
+.lives{display:flex;gap:2px;align-items:center;flex:none}
+.lives svg{width:18px;height:18px;transition:transform .3s,opacity .3s}
+.lives svg.lost{opacity:.18;transform:scale(.8)}
+</style>
+<main>
+<div class="top">
+  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#enso" style="color:var(--ink)"/></svg><h1>Ens<span>ō</span></h1></div>
+  <button class="ib" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
+  <button class="ib" id="lvlBtn" aria-label="Levels"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>
+</div>
+<div class="stage">
+<div class="bar">
+  <div class="lvg"><button class="nav" id="prevBtn" aria-label="Previous level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lv" id="lvlBtn2" aria-label="Choose level"><span><span class="lw">Level </span><b id="lvlName">1</b></span><small id="lvlSize">9×9</small><span class="ok" id="lvlOk" hidden>✓</span></button><button class="nav" id="nextLvl" aria-label="Next level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="chip" title="Time" aria-label="Time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span id="time">0:00</span></div>
+  <div class="sp"></div>
+  <div class="lives" id="lives" title="Mistakes" role="img"></div>
+</div>
+
+<style>
+#heads{display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;padding:2px 0;min-height:26px}
+.hd{width:22px;height:22px;position:relative;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.hd svg{width:100%;height:100%;display:block}
+.hd .ck{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;opacity:0;transition:opacity .2s}
+.hd.done{transform:translateY(-3px) scale(1.12)}.hd.done .ck{opacity:1}
+.hd:not(.done){opacity:.5}
+#wrap{position:relative;background:var(--card);border-radius:20px;padding:6px;box-shadow:0 5px 0 var(--sh);align-self:center;width:min(100%,calc(100dvh - 262px));min-width:280px}
+#board{display:grid;aspect-ratio:1;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line)}
+.c{position:relative;min-height:0;overflow:hidden;background-color:var(--rc);background-image:var(--pt);background-size:var(--ps);--r:0 0 0 transparent;--b:0 0 0 transparent;box-shadow:inset var(--r),inset var(--b),var(--ex,0 0 0 transparent),inset 0 0 0 .75px rgba(255,255,255,.6);transition:filter .15s}
+.c.bR{--r:-2.5px 0 0 var(--line)}.c.bB{--b:0 -2.5px 0 var(--line)}
+.c.bL{--ex:inset 1.5px 0 0 var(--line)}.c.bT{--ex:inset 0 1.5px 0 var(--line)}.c.bL.bT{--ex:inset 1.5px 1.5px 0 var(--line)}
+.c.thr{filter:brightness(.55) saturate(.6)}
+.c.trc{box-shadow:inset 0 0 0 2px #fff}
+.c .tri{inset:20%;width:60%;height:60%}
+.c .x{position:absolute;inset:25%;width:50%;height:50%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));pointer-events:none;animation:xin .15s ease-out}
+.c .cat{color:var(--pc);position:absolute;inset:4%;width:92%;height:92%;pointer-events:none;animation:pop .35s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 1px 1.5px var(--ph)) drop-shadow(0 0 1px var(--ph))}
+.c.bad::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(210,20,20,.55) 0 4px,transparent 4px 9px)}
+.c.no{animation:shake .32s}
+.c.no::before{content:"";position:absolute;inset:0;background:rgba(215,30,30,.6);z-index:1;animation:fade .6s forwards}
+.c .x.tap{animation:xin .14s ease-out .07s backwards}
+.c .x.rip{animation:xin .22s ease-out var(--d,0s) backwards}
+.c.dead::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(210,20,20,.42) 0 3px,transparent 3px 8px);box-shadow:inset 0 0 0 2px rgba(200,20,20,.65)}
+#hold{position:absolute;pointer-events:none;border-radius:50%;border:3px solid var(--ink);opacity:0;transform:scale(.35);z-index:2;box-shadow:0 0 0 2px var(--card)}
+#hold.on{opacity:.8;transform:scale(.86);transition:transform .3s linear .15s,opacity .1s linear .15s}
+#kc{position:absolute;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px var(--acc),0 0 0 5px var(--card);z-index:2;display:none;transition:left .08s,top .08s}
+#kc.on{display:block}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes xin{from{transform:scale(.4);opacity:0}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes fade{to{opacity:0}}
+#toast{position:absolute;left:50%;top:6px;max-width:92%;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-50%) scale(.9);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:3}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-self:center;width:min(100%,calc(100dvh - 262px));min-width:280px}
+.tool{white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border-radius:16px;padding:8px 4px 6px;min-height:58px;box-shadow:0 3px 0 var(--sh);font-size:13px;color:var(--soft);font-weight:500;transition:transform .12s,background .2s,color .2s}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sh)}
+.tool svg{width:22px;height:22px;color:var(--ink)}
+.tool.on{background:var(--acc);color:#fff}.tool.on svg{color:#fff}
+.tool.arm{background:var(--ink);color:var(--bg)}.tool.arm svg{color:var(--bg)}
+.tool:disabled{opacity:.45}
+</style>
+<div id="heads" aria-hidden="true"></div>
+<div id="wrap"><div id="board" role="grid" aria-label="Puzzle board"></div><div id="hold" aria-hidden="true"></div><div id="kc" aria-hidden="true"></div><div id="toast" role="status" aria-live="polite"></div></div>
+<div class="tools">
+  <button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+  <button class="tool" id="clearT" title="Clear all trial marks (right-click)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4 21 19H3z"/><path d="M3 22h18" opacity=".4"/></svg>Clear △</button>
+  <button class="tool" id="clearX"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/><path d="M3 21h18" opacity=".4"/></svg>Clear ✕</button>
+  <button class="tool on" id="auto" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Auto ✕</button>
+  <button class="tool" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg><span id="rsTxt">Restart</span></button>
+</div>
+</div>
+</main>
+
+<style>
+dialog{border:0;border-radius:26px;padding:22px 20px;background:var(--card);color:var(--ink);width:min(520px,94vw);max-height:88dvh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog[open]{animation:sheet .28s cubic-bezier(.2,1.2,.4,1)}
+@keyframes sheet{from{transform:translateY(30px) scale(.97);opacity:0}}
+dialog::backdrop{background:rgba(25,12,8,.55);backdrop-filter:blur(3px)}
+dialog h2{margin:0;font-size:28px;line-height:1.1}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sub{color:var(--soft);font-size:15px;margin:0}
+.sec{margin:18px 0 6px;display:flex;align-items:baseline;justify-content:space-between;font-weight:600}
+.sec small{color:var(--soft);font-weight:400;font-size:13px}
+.prog{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:var(--good);border-radius:9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:7px}
+.grid button{aspect-ratio:1;border-radius:14px;background:var(--card2);font-weight:600;font-size:16px;display:grid;place-items:center;position:relative}
+.grid button.solved{background:#86cf7f;color:#173b14}
+.grid button.prog1::after{content:"";position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.grid button.cur{outline:3px solid var(--acc);outline-offset:1px}
+.btn{min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;background:var(--card2)}
+.btn.pri{background:var(--acc);color:#fff;box-shadow:0 3px 0 var(--acc2)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#winDlg{text-align:center;overflow:hidden}
+.stars{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}
+.stars svg{width:46px;height:46px;animation:pop .45s cubic-bezier(.3,1.6,.5,1) backwards}
+.stars svg:nth-child(2){animation-delay:.12s}.stars svg:nth-child(3){animation-delay:.24s}
+.wstats{display:flex;justify-content:center;gap:12px;margin-top:10px}
+.wstats div{background:var(--card2);border-radius:16px;padding:8px 16px;color:var(--soft);font-size:13px}
+.wstats b{display:block;color:var(--ink);font-size:22px}
+.rules{display:grid;gap:12px;margin:14px 0 0;padding:0;list-style:none}
+.rules li{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:16px;padding:10px 12px}
+.rules svg{width:46px;height:46px;flex:none}
+@media (hover:none){.kbd{display:none}}
+.conf{position:absolute;top:-20px;width:18px;height:18px;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(260deg);opacity:0}}
+</style>
+<dialog id="lvlDlg" aria-label="Levels"><div class="dh"><h2>Levels</h2><button class="ib" id="closeLvl" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="sub" id="lvlSum"></p><div id="lvlList"></div></dialog>
+<dialog id="winDlg" aria-label="Solved"><div class="stars" id="stars"></div><h2 id="winTitle">Perfect harmony</h2><p class="sub" id="winSub"></p><p class="sub" id="winTot" style="font-size:13px;margin-top:2px"></p><div class="wstats"><div>Time<b id="wTime"></b></div><div>Best<b id="wBest"></b></div><div>Mistakes<b id="wMiss"></b></div></div><div class="row"><button class="btn" id="stayBtn">Stay</button><button class="btn pri" id="nextBtn" autofocus>Next level</button></div></dialog>
+<dialog id="helpDlg" aria-label="How to play"><div class="dh"><h2>How to play</h2><button class="ib" id="closeHelp" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<p class="sub">Place exactly one ensō in every row, every column and every colour.</p>
+<ul class="rules">
+<li><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="var(--card)"/><g fill="#f5b83d"><rect x="5" y="5" width="11" height="11" rx="2"/><rect x="17.5" y="5" width="11" height="11" rx="2"/><rect x="5" y="17.5" width="11" height="11" rx="2"/></g><circle cx="23" cy="10.5" r="3.5" fill="var(--ink)"/></svg><span><b>One per colour.</b> Each coloured region gets one ensō.</span></li>
+<li><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="var(--card)"/><rect x="5" y="17.5" width="36" height="11" rx="2" fill="#4a90e2"/><rect x="17.5" y="5" width="11" height="36" rx="2" fill="#4a90e2"/><circle cx="23" cy="23" r="3.5" fill="var(--ink)"/></svg><span><b>One per row and column.</b> No two ensō share a line.</span></li>
+<li><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="10" fill="var(--card)"/><rect x="8" y="8" width="30" height="30" rx="3" fill="#f283b6"/><circle cx="23" cy="23" r="3.5" fill="var(--ink)"/><path d="M11 11l5 5M16 11l-5 5M30 30l5 5M35 30l-5 5M30 11l5 5M35 11l-5 5M11 30l5 5M16 30l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span><b>They can't touch,</b> not even at the corners.</span></li>
+</ul>
+<p class="sub" style="margin-top:14px"><b style="color:var(--ink)">Tap</b> a cell to cross it out, tap again to clear. <b style="color:var(--ink)">Double-tap</b> (or <b style="color:var(--ink)">press and hold</b>) to place an ensō. <b style="color:var(--ink)">Drag</b> to cross out many cells — one Undo takes back the whole stroke. A wrong ensō fades away and costs a life. A row, column or colour you've crossed out completely turns red. <span><b style="color:var(--ink)">Right-click</b> drops a △ trial mark: every cell it would rule out dims, so you can test an idea. Clear △ removes them all.</span></p>
+<p class="sub kbd" style="margin-top:8px;font-size:13px">Keyboard: arrows move · Space ✕ · Enter ensō · Backspace clear · Z undo · [ ] level</p>
+<div class="row"><button class="btn pri" id="gotIt" autofocus>Let's play</button></div></dialog>
+
+<script>
+{
+const P=[{"n":9,"g":[1,1,1,2,2,2,2,0,0,1,2,2,2,2,2,2,2,4,1,3,3,2,5,4,4,4,4,3,3,3,2,5,5,5,4,7,3,6,6,6,5,5,5,4,7,3,3,6,5,5,5,5,5,7,3,8,6,8,8,5,7,7,7,8,8,8,8,8,5,7,7,7,8,8,8,8,8,8,8,7,7],"s":[8,0,3,1,7,5,2,6,4]},{"n":8,"g":[0,0,0,0,1,1,1,1,4,0,3,0,1,1,2,2,4,3,3,0,1,1,2,2,4,4,3,3,3,1,2,2,4,3,3,7,5,2,2,2,7,7,7,7,5,5,5,2,7,6,6,6,5,2,2,2,7,7,7,6,6,2,2,2],"s":[2,5,7,4,0,6,3,1]},{"n":8,"g":[1,1,0,0,0,0,0,0,1,1,2,2,2,2,0,0,1,1,4,2,2,2,0,5,1,4,4,2,3,3,3,5,1,4,4,4,6,5,5,5,1,1,4,4,6,6,5,7,1,1,4,4,6,7,7,7,1,1,6,6,6,7,7,7],"s":[2,0,3,5,1,6,4,7]},{"n":8,"g":[0,0,1,1,1,1,1,2,0,1,1,1,1,1,1,2,1,1,1,1,1,4,4,2,3,3,3,3,4,4,4,2,6,6,3,3,4,7,4,7,6,6,5,3,7,7,7,7,6,6,6,6,6,6,6,7,6,6,6,6,6,7,7,7],"s":[1,4,7,3,6,2,0,5]},{"n":8,"g":[0,0,2,1,1,3,3,7,0,0,2,2,1,3,3,7,0,2,2,4,3,3,7,7,2,2,4,4,3,3,5,7,2,2,4,4,3,5,5,7,6,6,6,4,5,5,5,7,6,4,4,4,5,5,7,7,6,6,5,5,5,5,7,7],"s":[1,4,2,5,3,6,0,7]},{"n":8,"g":[3,3,3,3,1,0,2,2,3,3,1,1,1,0,0,2,3,3,1,6,1,4,4,2,3,3,1,6,1,4,4,4,3,3,1,6,4,4,4,4,3,3,3,6,5,5,4,4,6,6,6,6,6,5,5,5,6,7,7,6,5,5,5,5],"s":[5,3,7,1,6,4,0,2]},{"n":8,"g":[3,0,0,1,1,1,1,1,3,0,2,1,2,4,4,1,3,2,2,2,2,4,4,1,3,6,2,5,2,4,4,4,6,6,2,5,5,4,4,4,6,6,2,2,5,5,5,4,6,6,2,6,7,5,4,4,6,6,6,6,7,7,7,4],"s":[2,7,3,0,6,4,1,5]},{"n":8,"g":[0,0,0,0,0,1,1,1,0,0,0,1,0,0,0,1,0,2,2,1,1,1,1,1,3,2,2,2,2,2,1,4,3,3,3,3,4,4,4,4,3,3,3,4,4,5,5,5,6,3,6,6,6,5,7,7,6,6,6,6,7,7,7,7],"s":[1,7,2,0,4,6,3,5]},{"n":8,"g":[2,0,0,4,1,1,1,1,2,2,0,4,4,1,1,3,2,2,0,4,3,3,3,3,2,2,5,4,4,4,4,3,2,5,5,4,4,6,6,6,2,2,5,7,4,6,6,6,7,7,7,7,7,6,7,6,7,7,7,7,7,7,7,6],"s":[1,6,0,7,4,2,5,3]},{"n":8,"g":[0,2,2,2,1,1,1,5,0,0,2,2,3,1,1,5,2,2,2,2,3,1,5,5,2,4,3,3,3,4,5,5,2,4,4,4,4,4,5,5,4,4,4,6,6,6,5,5,4,4,4,6,6,5,5,6,7,7,7,6,6,6,6,6],"s":[0,6,1,3,5,7,4,2]},{"n":8,"g":[4,4,4,0,2,1,1,1,4,4,2,0,2,1,1,1,4,4,2,2,2,3,3,1,4,4,4,4,2,3,3,5,7,4,4,3,3,3,5,5,7,7,4,6,6,6,5,6,7,6,6,6,6,6,6,6,7,7,7,7,7,6,6,6],"s":[3,7,2,5,1,6,4,0]},{"n":8,"g":[1,1,1,1,0,0,0,0,1,5,1,1,0,0,2,0,5,5,2,2,2,2,2,0,5,2,2,2,5,4,2,3,5,2,5,5,5,4,3,3,5,5,5,5,4,4,3,3,5,5,6,6,4,4,3,3,7,6,6,6,6,6,3,3],"s":[6,2,4,7,5,1,3,0]},{"n":8,"g":[1,0,0,0,0,0,2,2,1,1,0,0,0,0,0,2,1,3,3,3,3,0,5,2,3,3,3,4,3,0,5,5,6,6,3,4,4,0,0,5,6,3,3,3,0,0,5,5,6,5,5,5,5,5,5,5,6,6,6,5,5,7,5,5],"s":[3,1,7,2,4,6,0,5]},{"n":8,"g":[3,3,3,3,0,2,2,1,3,3,3,3,0,2,4,1,3,3,3,3,2,2,4,4,5,3,3,3,2,2,4,4,5,5,3,2,2,4,4,4,6,5,5,5,7,7,7,4,6,6,6,6,7,4,4,4,6,6,6,7,7,7,7,7],"s":[4,7,5,1,6,2,0,3]},{"n":8,"g":[0,0,0,2,1,1,1,1,0,0,0,2,2,1,1,1,2,2,2,2,1,1,3,3,2,2,5,5,5,1,1,3,4,2,6,6,5,5,3,3,6,6,6,6,6,5,3,3,6,6,7,7,7,5,3,7,6,6,6,7,7,7,7,7],"s":[2,6,3,7,0,5,1,4]},{"n":8,"g":[0,0,0,2,2,2,3,1,0,2,2,2,2,2,3,1,0,2,2,2,3,2,3,3,0,2,2,2,3,2,3,3,0,0,4,4,3,3,3,3,6,6,4,5,5,3,3,7,6,4,4,5,7,7,7,7,6,6,4,5,5,7,7,7],"s":[1,7,3,6,2,4,0,5]},{"n":8,"g":[0,0,1,1,1,1,1,4,2,0,1,1,1,3,4,4,2,0,1,1,1,3,3,4,2,1,1,1,3,3,3,4,1,1,5,5,5,5,5,4,6,1,1,6,6,5,7,7,6,6,6,6,5,5,5,7,6,6,6,6,6,7,7,7],"s":[1,3,0,4,7,5,2,6]},{"n":8,"g":[1,1,0,0,0,0,0,2,1,1,0,0,0,0,2,2,1,1,0,0,0,0,2,6,1,1,1,1,3,0,2,6,7,4,5,5,3,3,2,6,7,7,5,5,3,3,3,6,7,7,7,5,5,6,3,6,7,7,7,7,7,6,6,6],"s":[5,0,6,4,1,3,7,2]},{"n":8,"g":[0,0,0,0,0,3,1,1,0,0,2,2,0,3,1,3,0,0,0,2,3,3,3,3,0,4,4,2,3,3,3,7,4,4,2,2,3,3,7,7,4,6,6,5,5,3,3,7,4,6,5,5,3,3,3,7,4,4,5,7,7,7,7,7],"s":[2,6,3,5,0,4,1,7]},{"n":8,"g":[1,2,2,0,0,0,0,0,1,2,0,0,3,3,3,3,1,2,2,3,3,3,3,3,1,1,2,7,7,3,3,3,4,4,2,7,7,5,5,5,4,2,2,7,7,7,5,7,4,6,6,7,6,7,7,7,6,6,6,6,6,7,7,7],"s":[3,0,2,5,1,6,4,7]},{"n":8,"g":[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,4,3,2,2,2,0,1,1,4,3,3,4,2,0,0,1,4,4,4,4,4,4,0,7,4,4,4,4,5,5,0,7,4,6,4,4,5,5,7,7,6,6,6,5,5,5,7,7],"s":[3,7,4,2,0,5,1,6]},{"n":8,"g":[0,0,1,1,1,1,1,1,0,1,1,1,4,4,4,1,0,0,0,1,4,4,4,2,6,6,3,1,1,3,4,4,6,6,3,3,3,3,4,4,6,3,3,5,5,5,5,7,6,3,6,6,7,5,7,7,6,6,6,6,7,7,7,7],"s":[1,3,7,2,6,4,0,5]},{"n":8,"g":[2,1,0,0,0,0,3,3,2,1,1,0,1,0,0,3,2,2,1,1,1,1,3,3,4,2,1,3,3,1,1,3,4,2,1,4,3,3,3,3,4,4,4,4,3,5,3,3,4,4,6,6,5,5,5,7,4,6,6,5,5,7,7,7],"s":[2,4,1,7,0,5,3,6]},{"n":8,"g":[2,0,0,0,0,0,1,1,2,2,2,0,2,0,0,1,2,2,2,2,2,1,1,1,2,2,2,2,4,1,3,3,2,2,4,4,4,5,5,3,2,2,6,4,5,5,3,3,2,2,6,4,7,7,3,7,6,6,6,7,7,7,7,7],"s":[1,7,0,6,3,5,2,4]},{"n":8,"g":[0,0,0,1,1,1,3,3,2,0,1,1,3,3,3,3,2,0,1,1,1,1,3,3,2,0,0,3,3,3,3,3,2,5,5,3,3,4,4,3,2,2,5,6,3,3,4,4,2,2,5,6,3,6,6,4,5,5,5,6,6,6,7,7],"s":[1,3,0,4,6,2,5,7]},{"n":8,"g":[0,0,0,0,1,1,1,1,0,0,0,0,1,1,1,1,0,2,5,5,1,3,1,1,2,2,4,5,5,3,3,1,2,4,4,5,5,5,3,3,2,4,4,5,5,5,5,5,2,4,4,6,6,5,5,5,4,4,7,7,7,7,5,5],"s":[0,4,1,6,2,7,3,5]},{"n":8,"g":[1,1,1,3,3,3,0,0,1,1,1,3,2,0,0,0,1,3,3,3,2,2,2,2,1,3,3,3,3,3,2,2,3,3,3,5,3,2,2,4,3,5,5,5,5,2,4,4,7,6,6,6,5,5,4,4,7,7,7,5,5,4,4,4],"s":[6,1,5,3,7,4,2,0]},{"n":8,"g":[0,0,1,1,1,1,1,1,0,3,3,3,3,1,2,1,3,3,3,5,1,1,2,2,3,3,3,5,1,4,4,4,6,6,3,5,5,4,4,4,6,3,3,5,5,4,5,4,6,7,3,5,5,4,5,4,6,7,7,7,5,5,5,5],"s":[1,5,7,2,6,4,0,3]},{"n":8,"g":[1,1,0,0,0,0,0,3,1,1,1,0,2,0,3,3,1,1,2,2,2,0,3,3,1,1,5,2,3,3,3,3,1,5,5,4,4,3,3,3,6,5,6,6,7,7,7,3,6,5,6,6,7,3,3,3,6,6,6,7,7,7,3,3],"s":[6,0,2,7,4,1,3,5]},{"n":8,"g":[0,0,0,0,1,1,1,1,2,2,2,0,1,1,4,1,2,0,0,0,1,1,4,1,2,2,0,3,4,4,4,4,2,5,5,5,7,7,4,4,2,2,5,5,7,6,4,4,5,5,5,5,7,6,6,4,5,7,7,7,7,7,4,4],"s":[1,5,0,3,7,2,6,4]},{"n":8,"g":[2,2,2,2,2,0,0,0,2,2,2,2,1,1,1,0,2,3,2,2,2,1,4,0,2,3,3,3,3,1,4,4,3,3,5,3,3,1,1,4,3,3,5,3,3,6,6,4,3,3,5,6,3,6,4,4,7,7,6,6,6,6,6,4],"s":[6,4,0,3,7,2,5,1]},{"n":8,"g":[0,0,0,0,0,0,2,2,1,0,0,0,0,0,2,2,1,1,0,0,2,2,2,3,1,1,0,2,2,2,3,3,1,4,0,2,2,3,3,3,5,5,5,5,5,6,6,6,5,5,7,7,5,6,7,6,5,5,5,7,7,7,7,6],"s":[2,0,4,6,1,3,7,5]},{"n":8,"g":[0,0,0,1,1,4,4,4,0,1,1,1,1,4,4,4,2,1,1,1,1,1,1,4,2,2,2,1,3,4,4,4,2,5,5,5,6,6,4,7,2,2,5,6,6,4,4,7,2,2,5,6,6,6,6,7,5,5,5,7,7,7,7,7],"s":[1,3,0,4,6,2,5,7]},{"n":8,"g":[1,2,2,2,2,0,0,5,1,1,1,2,2,0,5,5,1,1,2,2,0,0,5,5,3,1,1,2,2,5,5,5,3,3,4,4,4,5,5,5,6,6,4,6,7,5,5,5,6,6,6,6,7,7,7,5,6,6,7,7,7,7,5,5],"s":[6,1,3,0,4,7,2,5]},{"n":8,"g":[0,0,0,0,1,1,1,2,0,1,1,1,1,1,1,2,0,1,1,3,2,2,2,2,0,3,3,3,2,2,5,2,0,4,4,3,3,6,5,2,0,0,4,3,3,6,5,5,0,4,4,6,6,6,7,5,4,4,4,6,6,7,7,5],"s":[0,2,5,3,1,7,4,6]},{"n":8,"g":[0,0,0,1,1,1,1,1,0,0,0,4,4,4,1,1,0,2,0,0,4,4,4,4,2,2,3,3,3,4,4,4,6,6,3,4,4,4,4,4,6,3,3,3,3,3,5,5,6,3,3,3,3,7,7,7,6,6,6,3,7,7,7,7],"s":[2,6,1,3,5,7,0,4]},{"n":8,"g":[1,1,1,1,0,0,0,0,1,1,1,1,2,2,0,2,1,3,1,1,1,2,2,2,1,3,3,1,2,2,4,2,1,3,5,5,2,6,4,6,3,3,5,2,2,6,6,6,3,7,5,5,5,5,6,6,3,7,7,7,5,6,6,6],"s":[4,0,5,1,6,2,7,3]},{"n":8,"g":[1,1,1,0,0,0,2,2,1,1,2,0,2,2,2,2,1,2,2,2,2,4,4,7,1,1,3,3,3,4,7,7,5,5,3,4,4,4,4,7,5,3,3,3,4,4,7,7,5,5,3,3,6,6,7,7,7,7,7,7,7,7,7,7],"s":[3,1,4,2,6,0,5,7]},{"n":8,"g":[0,0,0,0,0,1,1,1,2,0,3,3,3,3,3,1,2,0,0,0,0,3,3,3,2,0,0,4,3,3,3,3,2,2,4,4,4,3,3,5,2,2,4,4,6,6,5,5,4,2,4,6,6,7,5,7,4,4,4,6,7,7,7,7],"s":[1,7,0,4,2,6,3,5]},{"n":8,"g":[5,0,0,0,0,1,3,3,5,5,5,0,0,1,3,7,5,5,2,0,1,1,3,7,5,5,2,2,1,3,3,7,5,4,4,4,3,3,6,7,5,4,6,6,3,3,6,7,5,5,6,6,6,6,6,7,6,6,6,6,7,7,7,7],"s":[1,5,2,6,3,0,4,7]},{"n":8,"g":[0,0,0,1,1,1,1,1,3,0,3,3,1,2,2,2,3,3,3,3,3,2,2,2,3,5,3,4,3,3,3,2,3,5,5,4,3,3,3,2,5,5,4,4,7,7,7,2,5,5,5,4,6,6,7,7,5,5,4,4,4,7,7,7],"s":[2,4,6,0,3,1,5,7]},{"n":8,"g":[1,1,0,0,0,0,0,2,1,1,0,2,2,2,2,2,1,2,2,2,2,2,2,2,1,3,3,3,3,3,3,2,1,3,3,3,4,4,4,5,6,6,6,3,3,4,5,5,6,4,4,4,4,4,7,7,6,6,6,6,6,4,4,7],"s":[3,1,5,2,4,6,0,7]},{"n":8,"g":[0,0,0,1,1,1,3,3,0,0,0,0,0,1,3,3,0,0,2,2,2,1,3,3,2,2,2,5,2,2,2,3,2,4,2,5,5,5,3,3,4,4,2,7,5,5,3,3,6,4,4,7,7,7,3,3,6,6,4,7,7,7,7,7],"s":[2,5,3,7,1,4,0,6]},{"n":8,"g":[0,0,0,1,1,1,1,1,0,0,0,1,1,1,5,1,0,2,0,0,0,5,5,1,4,2,2,0,3,3,5,5,4,2,7,7,7,3,3,5,4,4,4,4,7,3,5,5,4,4,6,6,7,3,5,5,6,6,6,7,7,7,5,5],"s":[2,7,1,4,0,6,3,5]},{"n":8,"g":[0,0,0,0,0,0,3,1,0,2,0,0,0,3,3,1,0,2,2,2,0,3,1,1,0,2,3,3,3,3,4,1,2,2,5,5,6,6,4,4,2,2,5,7,7,6,7,4,2,5,5,7,7,6,7,4,2,2,7,7,7,7,7,7],"s":[0,7,1,4,6,2,5,3]},{"n":8,"g":[0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,2,1,1,1,0,2,0,2,2,3,3,3,3,2,2,2,2,3,3,4,4,4,2,2,5,7,3,3,4,6,5,2,5,7,3,4,4,6,5,5,5,7,7,7,7,6,6,6,6],"s":[5,0,6,1,3,7,4,2]},{"n":8,"g":[2,1,1,1,1,0,0,0,2,1,1,1,1,1,0,0,2,2,1,1,1,3,3,3,4,4,1,6,1,1,5,3,4,1,1,6,1,6,5,5,4,4,4,6,6,6,5,5,4,7,7,6,6,6,6,5,4,7,7,7,7,6,6,5],"s":[5,3,1,7,0,6,4,2]},{"n":8,"g":[0,0,0,1,1,2,2,2,0,0,1,1,1,2,2,2,0,0,1,3,2,2,2,2,0,0,3,3,2,2,5,2,4,4,3,3,3,3,5,5,4,4,3,3,7,3,3,5,6,7,7,7,7,3,3,5,6,6,6,6,7,7,7,5],"s":[2,4,6,3,1,7,0,5]},{"n":8,"g":[0,0,0,0,0,1,1,2,0,0,1,0,0,1,1,2,0,0,1,1,1,1,1,2,0,3,3,3,3,2,2,2,3,3,4,3,4,2,2,7,3,4,4,4,4,5,5,7,3,6,4,6,7,7,5,7,6,6,6,6,7,7,7,7],"s":[0,2,7,1,4,6,3,5]},{"n":8,"g":[1,1,1,1,1,0,0,0,1,3,1,1,1,0,2,2,1,3,3,3,1,0,2,2,1,3,6,3,3,3,2,2,3,3,6,2,2,2,2,4,6,6,6,5,5,5,4,4,6,6,6,5,5,7,7,4,5,5,5,5,7,7,4,4],"s":[5,2,6,1,7,3,0,4]},{"n":9,"g":[0,0,0,2,1,1,1,1,1,0,0,2,2,1,1,4,1,1,0,0,0,2,2,1,4,1,1,6,6,5,5,2,2,4,4,3,6,6,5,5,2,2,4,4,4,6,5,5,5,2,5,5,5,4,6,6,6,5,5,5,7,4,4,8,6,6,6,6,7,7,4,7,8,6,6,6,7,7,7,7,7],"s":[2,7,4,8,6,3,1,5,0]},{"n":9,"g":[3,3,0,0,0,0,0,1,1,3,3,0,0,0,2,1,1,1,6,3,3,3,3,2,2,1,1,6,6,6,5,3,3,2,1,1,6,6,5,5,4,4,4,4,1,6,6,5,7,7,4,4,1,1,6,5,5,7,7,4,4,1,1,8,8,7,7,7,4,4,1,1,8,8,7,7,7,7,4,1,1],"s":[5,8,6,4,7,2,0,3,1]},{"n":9,"g":[1,1,1,0,0,0,0,0,0,1,3,1,1,1,1,2,2,0,3,3,1,3,1,1,2,0,0,3,3,3,3,1,1,2,2,2,6,6,5,2,2,2,2,2,4,6,6,5,5,5,5,4,4,4,6,6,6,7,7,4,4,4,4,6,6,6,7,4,4,4,4,4,8,6,6,7,7,7,4,4,4],"s":[7,4,6,2,8,5,1,3,0]},{"n":9,"g":[2,2,2,1,1,1,1,1,0,2,3,3,1,1,1,1,1,1,2,2,3,1,6,6,6,1,5,3,2,3,6,6,1,1,1,5,3,3,3,3,6,4,4,1,5,3,3,6,3,6,8,8,5,5,7,3,6,6,6,8,8,8,5,7,7,6,7,6,8,5,8,5,7,7,7,7,8,8,5,5,5],"s":[8,6,0,2,5,7,3,1,4]},{"n":9,"g":[2,2,2,2,2,1,1,0,0,2,2,2,1,1,1,1,0,0,4,4,2,3,3,3,3,3,0,7,4,5,5,5,3,3,3,0,7,4,4,5,3,3,6,6,6,7,7,4,5,8,8,8,8,6,7,7,4,8,8,8,8,8,6,7,7,7,8,7,7,7,8,8,7,7,7,7,7,7,8,8,8],"s":[7,4,2,5,1,3,8,0,6]},{"n":9,"g":[0,0,0,0,0,0,0,0,1,0,0,0,0,3,0,0,1,1,2,2,3,3,3,3,1,1,1,4,3,3,3,5,3,5,1,5,4,3,3,4,5,3,5,5,5,4,4,3,4,5,5,5,5,5,4,4,4,4,4,5,5,6,5,7,7,4,4,7,5,5,6,5,7,7,7,7,7,7,8,8,8],"s":[2,8,1,3,0,5,7,4,6]},{"n":9,"g":[1,1,1,1,1,2,2,0,0,1,3,1,4,4,2,2,0,0,1,3,1,4,4,4,2,2,2,3,3,3,4,5,4,4,2,2,3,5,3,5,5,4,4,4,6,5,5,5,5,5,5,4,4,6,5,5,5,5,5,5,8,8,6,5,5,7,5,5,5,8,6,6,7,7,7,8,8,8,8,6,6],"s":[7,0,6,1,5,3,8,2,4]},{"n":9,"g":[0,0,0,0,0,2,2,1,1,0,0,0,2,2,2,1,1,1,0,0,0,2,2,3,1,1,5,2,2,2,2,2,3,1,1,5,2,2,4,8,8,3,3,1,5,4,4,4,8,8,3,3,5,5,6,8,8,8,8,8,3,5,7,8,8,8,7,7,8,3,5,7,8,8,8,8,7,7,7,7,7],"s":[4,6,3,5,2,7,0,8,1]},{"n":9,"g":[1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,2,2,1,1,0,0,3,0,2,2,5,1,1,0,4,3,3,2,5,5,4,4,4,4,4,6,5,5,5,4,4,4,4,6,6,5,7,5,4,4,4,6,6,6,5,7,7,4,6,6,6,8,6,7,7,7,7,7,6,6,8,6],"s":[5,3,1,8,4,0,6,2,7]},{"n":9,"g":[1,1,3,3,3,0,0,0,0,1,1,1,3,3,0,2,2,0,1,1,3,3,5,5,2,0,0,5,1,3,3,5,6,2,2,0,5,5,5,5,5,6,4,4,0,5,5,7,7,7,6,4,6,6,7,7,7,8,8,6,6,6,8,7,8,8,8,8,8,8,8,8,7,7,7,7,8,8,8,8,8],"s":[8,2,6,3,7,1,5,0,4]},{"n":9,"g":[3,3,3,3,1,1,1,1,0,3,1,1,1,1,1,1,1,1,3,1,1,1,1,1,2,2,2,3,3,3,3,2,2,2,2,2,7,3,3,3,4,2,2,2,2,7,3,4,4,4,2,5,5,5,7,7,7,4,6,6,6,6,5,8,8,7,8,6,8,6,6,5,8,8,8,8,8,8,6,6,5],"s":[8,3,6,1,4,7,5,2,0]},{"n":9,"g":[1,1,1,1,1,1,2,2,0,5,5,1,3,1,3,3,2,2,5,1,1,3,1,3,3,2,2,5,1,3,3,3,3,3,4,2,5,3,3,3,7,3,4,4,2,5,5,3,7,7,7,7,4,2,5,5,6,8,7,4,4,4,2,8,5,6,8,7,7,7,7,2,8,8,8,8,7,7,7,2,2],"s":[8,4,7,3,6,0,2,5,1]},{"n":9,"g":[3,3,0,0,0,0,0,0,0,3,1,1,0,0,0,0,0,0,3,3,1,0,0,0,0,2,2,3,3,3,3,3,3,4,6,2,3,3,4,4,4,4,4,6,2,3,5,5,5,4,4,6,6,6,5,5,5,4,4,6,6,8,6,5,7,5,5,5,5,8,8,6,5,5,5,5,5,5,8,6,6],"s":[4,2,7,0,5,3,8,1,6]},{"n":9,"g":[3,3,3,3,0,0,1,1,1,3,5,3,3,3,1,1,1,1,3,5,5,3,1,1,1,2,2,3,5,3,3,3,2,2,2,2,5,5,5,5,2,2,8,4,8,5,5,6,6,6,8,8,8,8,7,5,5,6,6,8,8,8,8,7,5,5,8,6,6,8,8,8,7,7,8,8,8,8,8,8,8],"s":[4,6,8,2,7,1,3,0,5]},{"n":9,"g":[2,0,0,0,0,0,0,0,0,2,0,0,1,1,1,0,0,0,2,0,0,1,1,1,0,0,0,2,2,3,3,1,1,4,4,4,2,2,2,2,6,4,4,4,8,2,2,2,6,6,4,5,5,8,6,2,2,6,4,4,7,8,8,6,2,6,6,7,7,7,8,8,6,6,6,7,7,7,8,8,8],"s":[1,4,0,2,5,7,3,6,8]},{"n":9,"g":[0,0,0,0,0,0,0,2,2,3,0,0,4,1,0,0,0,2,3,4,4,4,1,1,2,2,2,3,4,4,4,4,2,2,4,2,6,4,4,4,4,4,4,4,2,6,6,5,5,5,5,4,4,4,8,6,6,5,7,7,7,4,4,8,8,8,5,5,7,4,4,7,8,8,5,5,7,7,7,7,7],"s":[6,4,7,0,3,5,2,8,1]},{"n":9,"g":[0,0,0,2,2,2,2,2,2,1,0,0,0,2,2,2,4,4,3,0,0,2,2,2,2,2,4,3,3,0,0,0,4,2,4,4,3,0,0,4,4,4,4,4,8,3,3,3,3,5,5,8,8,8,3,7,3,3,6,6,6,8,8,7,7,7,7,6,8,8,8,8,7,7,7,6,6,8,8,8,8],"s":[2,0,5,1,7,4,6,3,8]},{"n":9,"g":[1,0,0,0,0,0,0,0,2,1,1,1,0,0,0,0,0,2,1,0,0,0,0,4,2,2,2,1,1,1,0,0,4,4,2,3,5,1,5,4,4,4,4,3,3,5,5,5,5,4,4,4,3,8,5,5,6,6,6,6,6,6,8,5,5,6,7,6,6,6,6,8,7,7,7,7,7,6,8,8,8],"s":[2,0,6,8,4,1,5,3,7]},{"n":9,"g":[0,0,0,0,3,3,1,1,1,0,0,3,3,3,3,4,4,1,2,2,3,3,4,4,4,1,1,2,3,3,3,4,4,4,4,5,3,3,6,4,4,4,5,5,5,3,3,6,4,6,4,5,5,5,7,6,6,6,6,5,5,5,5,7,6,6,6,8,5,5,5,5,7,7,7,6,8,8,8,8,8],"s":[2,8,1,3,5,7,4,0,6]},{"n":9,"g":[3,3,2,2,0,1,1,1,1,3,2,2,2,0,1,1,1,1,3,3,2,2,2,1,4,4,1,3,3,4,4,4,4,4,4,1,4,4,4,6,4,4,4,5,5,6,6,6,6,4,4,4,4,5,6,6,6,6,8,5,5,5,5,6,6,6,6,8,5,8,7,7,6,6,6,6,8,8,8,7,7],"s":[4,6,3,0,2,8,1,7,5]},{"n":9,"g":[1,1,1,1,1,0,0,0,0,1,1,1,2,2,0,2,0,0,1,1,1,3,2,2,2,2,0,5,1,1,3,3,2,4,2,0,5,5,5,3,3,4,4,0,0,5,5,3,3,6,4,7,7,0,5,6,6,6,6,7,7,0,0,5,5,6,8,7,7,0,0,0,5,5,6,8,7,7,0,0,0],"s":[8,1,7,4,6,0,2,5,3]},{"n":9,"g":[0,0,0,0,0,0,2,2,2,0,0,0,0,0,1,1,2,2,5,0,0,1,1,1,1,2,2,5,0,0,5,3,3,1,1,2,5,5,0,5,3,3,4,4,2,5,5,5,5,6,6,4,2,2,7,7,5,6,6,4,4,2,2,8,7,7,6,4,4,4,4,2,8,7,6,6,6,6,4,4,2],"s":[3,6,8,5,7,1,4,2,0]},{"n":9,"g":[1,1,1,1,2,2,0,0,0,1,1,1,1,2,2,3,3,0,1,1,2,2,2,2,3,3,0,2,2,2,5,3,2,3,3,0,4,4,5,5,3,3,3,3,8,4,5,5,5,5,3,3,8,8,5,5,5,7,7,7,3,6,8,5,5,5,5,5,7,8,6,8,5,7,7,7,7,7,8,8,8],"s":[6,0,2,4,1,3,7,5,8]},{"n":9,"g":[4,1,1,0,0,0,0,0,0,4,1,1,1,0,2,2,2,2,4,4,4,1,1,2,5,2,2,4,3,3,1,3,2,5,2,5,4,4,3,1,3,5,5,5,5,7,7,3,3,3,3,5,5,5,7,3,3,3,5,5,5,5,6,7,7,3,7,5,5,6,6,6,8,7,7,7,7,5,5,6,6],"s":[5,2,7,4,1,6,8,3,0]},{"n":9,"g":[3,3,1,1,1,0,1,1,2,3,3,1,1,1,1,1,2,2,3,3,1,3,3,1,1,2,4,3,3,3,3,1,1,1,1,4,6,3,3,3,1,4,1,4,4,6,5,5,5,5,4,4,4,4,6,6,6,5,5,4,4,8,4,7,6,6,6,5,8,4,8,4,7,7,6,6,8,8,8,8,4],"s":[5,3,7,1,8,4,2,0,6]},{"n":9,"g":[1,1,1,1,1,0,0,0,0,2,1,3,1,1,1,0,0,0,2,2,3,1,1,3,4,4,4,2,2,3,3,3,3,4,4,4,5,5,5,5,5,3,7,4,4,5,5,5,3,3,3,7,6,6,5,5,5,5,7,7,7,7,6,5,5,5,5,7,7,7,7,8,7,7,7,7,7,7,8,8,8],"s":[5,3,0,2,7,1,8,4,6]},{"n":9,"g":[1,1,0,0,0,0,0,0,0,1,1,1,0,2,2,2,0,0,1,1,1,1,1,2,2,2,0,1,3,1,1,1,4,2,2,2,5,3,7,7,1,4,2,2,2,5,7,7,4,4,4,4,8,2,5,7,7,4,4,6,6,8,8,5,5,7,7,8,8,8,8,8,5,7,7,8,8,8,8,8,8],"s":[4,2,7,1,5,0,6,3,8]},{"n":9,"g":[0,0,0,3,2,2,1,1,1,5,0,3,3,4,2,1,4,1,5,3,3,3,4,2,4,4,4,5,5,3,4,4,4,4,4,6,5,3,3,5,5,5,4,6,6,5,3,5,5,5,4,4,6,6,5,5,5,5,7,8,8,6,6,5,7,5,7,7,8,8,8,6,7,7,7,7,8,8,6,6,6],"s":[0,8,5,2,6,3,7,1,4]},{"n":9,"g":[0,0,0,0,0,0,0,0,1,0,0,0,0,2,2,0,0,1,0,0,0,2,2,2,0,0,1,3,3,3,3,2,2,2,5,5,3,2,2,2,2,4,4,4,5,3,3,4,4,4,4,5,5,5,6,3,3,6,6,7,5,7,7,6,3,3,6,7,7,7,7,7,6,6,6,6,8,7,7,7,7],"s":[2,8,3,1,5,7,0,6,4]},{"n":9,"g":[2,2,1,1,0,0,0,0,0,2,2,1,1,3,3,3,0,4,2,2,1,1,3,3,3,0,4,1,2,1,3,3,3,4,4,4,1,1,1,1,3,5,4,5,4,6,1,1,1,1,5,5,5,4,6,6,1,6,6,7,5,5,8,6,6,1,6,6,7,7,7,8,6,6,6,6,7,7,7,8,8],"s":[4,2,0,3,8,6,1,5,7]},{"n":9,"g":[2,2,0,4,4,4,1,1,1,2,2,0,4,4,1,1,1,1,2,4,4,4,4,1,6,6,1,2,2,2,4,4,4,3,6,6,2,2,4,4,6,6,6,6,8,2,5,5,4,4,7,6,8,8,5,5,7,7,7,7,6,6,8,5,7,7,7,7,7,8,8,8,5,7,7,7,7,7,8,8,8],"s":[2,5,0,6,3,1,7,4,8]},{"n":9,"g":[0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,2,1,0,0,0,0,2,2,2,2,1,1,1,3,0,5,5,2,2,1,1,1,3,5,5,4,4,4,7,3,3,3,6,5,4,6,4,7,3,6,6,6,6,4,6,4,7,7,6,7,7,6,6,6,4,7,7,7,7,8,8,6,6,6],"s":[2,0,6,3,8,5,7,1,4]},{"n":9,"g":[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1,0,3,0,0,2,4,1,1,1,3,3,3,3,2,4,1,1,1,3,3,3,4,4,4,6,6,1,3,3,5,4,4,6,6,1,1,3,5,5,5,6,6,6,8,8,3,7,7,5,8,6,6,6,8,7,7,8,8,8,8,8,8,8],"s":[3,8,4,0,5,2,6,1,7]},{"n":9,"g":[1,1,1,3,0,0,0,0,6,4,1,3,3,0,2,2,2,6,4,1,3,3,2,2,2,2,6,4,4,3,3,3,2,6,2,6,4,5,5,5,3,2,6,2,6,4,4,5,5,3,6,6,6,6,7,4,4,5,8,8,8,6,8,7,7,7,5,8,8,8,8,8,7,7,5,5,8,8,8,8,8],"s":[5,1,6,4,0,3,7,2,8]},{"n":9,"g":[1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,0,0,2,2,2,1,1,1,1,4,0,3,3,2,2,2,1,1,4,0,3,5,6,6,4,1,1,4,0,3,5,6,4,4,4,4,4,4,3,3,6,6,6,4,7,4,4,3,8,8,8,6,6,7,7,7,8,8,8,8,6,7,7,7,7],"s":[8,5,2,0,7,1,4,6,3]},{"n":9,"g":[1,1,1,1,1,2,0,0,0,3,1,1,2,2,2,2,0,0,3,3,1,2,4,2,2,2,6,3,3,3,3,4,4,4,2,6,3,5,5,3,4,4,6,6,6,3,5,5,5,7,7,7,7,6,5,5,5,5,7,7,7,6,6,5,5,7,5,5,7,7,7,6,5,5,7,7,7,7,7,7,8],"s":[6,1,3,0,4,2,7,5,8]},{"n":9,"g":[1,1,1,3,3,4,0,0,0,1,1,1,3,3,4,4,0,0,1,1,1,3,4,4,4,2,0,1,1,3,3,3,4,4,2,2,1,6,6,4,4,4,7,7,7,1,1,6,5,5,7,7,7,7,1,6,6,5,7,7,7,7,7,6,6,5,5,7,7,8,8,8,6,6,6,5,5,7,7,8,8],"s":[6,0,7,2,5,3,1,4,8]},{"n":9,"g":[0,0,0,1,1,1,1,1,1,0,0,1,1,2,2,2,2,2,0,3,3,1,1,4,4,5,2,3,3,3,6,1,1,4,5,5,3,6,6,6,4,4,4,5,6,3,3,3,6,6,6,5,5,6,3,3,6,6,6,6,6,6,6,3,3,6,7,6,6,6,6,6,7,7,7,7,7,6,8,8,6],"s":[0,2,8,1,4,7,5,3,6]},{"n":9,"g":[3,2,2,2,0,0,1,1,1,3,2,2,2,2,0,0,0,1,3,2,2,2,2,4,0,4,4,3,3,3,2,4,4,4,4,4,5,2,2,2,2,2,4,7,4,5,5,5,5,2,6,7,7,7,5,5,5,5,2,6,6,6,7,5,6,6,5,5,6,7,7,7,8,6,6,6,6,6,6,7,7],"s":[4,8,3,1,6,2,5,7,0]},{"n":9,"g":[2,2,4,4,4,0,0,0,1,2,2,4,4,4,3,3,0,1,2,4,4,4,4,3,0,0,3,2,2,4,4,4,3,3,3,3,5,2,4,4,6,6,6,6,3,5,5,5,4,4,4,6,6,6,7,7,5,4,6,6,6,6,6,7,7,7,6,6,8,8,8,6,7,6,6,6,6,8,6,6,6],"s":[6,8,0,7,3,1,4,2,5]},{"n":9,"g":[0,0,0,0,0,1,1,1,2,0,0,0,1,1,1,4,4,2,0,0,0,3,1,1,4,4,2,0,5,5,3,4,4,4,4,4,0,5,5,4,4,4,8,4,6,0,5,4,4,8,8,8,8,6,7,5,5,4,7,8,8,6,6,7,7,5,7,7,7,8,8,8,7,7,7,7,7,8,8,8,8],"s":[2,4,8,3,5,1,7,0,6]},{"n":9,"g":[1,0,0,0,0,0,0,3,3,1,0,0,0,0,0,0,3,3,1,0,1,2,3,0,0,3,5,1,1,1,2,3,3,3,3,5,4,4,1,2,2,3,5,5,5,4,6,1,2,2,5,5,5,5,4,6,1,6,6,6,6,5,5,4,6,1,6,6,7,7,5,5,4,6,6,6,6,7,8,8,8],"s":[2,0,3,5,1,7,4,6,8]},{"n":9,"g":[0,0,0,0,0,0,0,1,1,0,3,0,0,2,2,2,2,1,0,3,3,3,3,3,2,2,2,0,5,5,3,5,3,3,7,2,4,5,5,5,5,3,7,7,7,4,5,5,5,5,3,3,7,7,4,5,6,6,5,7,7,7,7,4,4,4,6,6,7,7,7,7,4,4,4,6,7,7,7,8,7],"s":[1,8,6,3,0,4,2,5,7]},{"n":9,"g":[1,1,1,1,1,3,3,0,0,2,1,2,2,1,3,3,3,3,2,2,2,1,1,3,5,3,3,2,6,2,1,4,5,5,5,3,6,6,2,4,4,8,8,5,5,6,4,4,4,8,8,5,5,5,6,6,6,6,8,8,8,8,5,6,7,7,8,8,8,8,8,8,6,6,8,8,8,8,8,8,8],"s":[7,4,1,8,3,6,0,2,5]},{"n":9,"g":[2,2,2,3,3,3,1,1,0,2,2,2,3,3,1,1,1,0,2,3,2,3,4,4,1,1,1,2,3,3,3,4,5,5,5,5,2,2,4,4,4,4,5,5,5,6,6,4,4,4,4,5,5,5,6,6,4,6,4,4,4,5,7,8,6,6,6,4,4,4,7,7,8,8,6,6,6,6,7,7,7],"s":[8,5,0,2,4,6,3,7,1]},{"n":9,"g":[1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,0,1,0,2,1,2,2,2,1,1,1,0,2,2,2,4,3,1,0,0,0,4,4,2,4,3,5,5,5,0,6,4,4,4,3,3,3,5,0,6,4,6,4,8,8,5,5,5,6,6,6,7,8,8,5,5,5,6,7,7,7,7,8,8,8,8],"s":[8,5,2,4,1,7,0,3,6]},{"n":9,"g":[0,0,0,1,1,1,1,1,1,0,0,1,1,1,4,4,1,1,0,0,0,1,1,4,4,4,2,3,3,0,4,4,4,2,2,2,6,6,0,4,5,5,2,5,8,6,4,4,4,4,5,5,5,8,6,4,4,4,7,5,5,7,8,6,4,4,4,7,7,7,7,8,6,6,6,6,7,7,7,8,8],"s":[2,4,8,1,3,6,0,5,7]},{"n":9,"g":[1,1,1,1,1,3,3,0,2,1,1,3,3,3,3,3,2,2,1,3,3,3,3,3,3,2,2,1,3,4,3,3,3,3,5,2,1,3,4,4,4,4,3,5,2,4,4,4,4,6,4,5,5,5,4,4,7,7,6,5,5,5,5,4,4,7,6,6,8,5,5,8,7,7,7,8,8,8,8,8,8],"s":[7,0,8,1,3,6,4,2,5]},{"n":9,"g":[2,2,1,1,1,0,0,0,0,2,2,1,1,1,1,0,0,0,2,2,2,1,1,4,0,0,3,5,2,2,1,1,4,3,3,3,5,2,2,5,5,4,4,3,3,5,5,5,5,4,4,3,3,3,5,6,6,6,7,4,4,3,3,6,6,8,7,7,4,4,3,3,6,6,8,7,7,7,7,7,7],"s":[7,5,0,8,6,3,1,4,2]},{"n":9,"g":[4,4,4,2,2,0,0,1,1,4,4,4,2,2,2,0,1,5,4,4,2,2,2,3,0,0,5,4,2,2,2,3,3,5,5,5,4,4,6,6,6,3,5,5,5,4,6,6,7,7,3,5,8,8,7,6,7,7,7,7,8,8,8,7,7,7,7,7,7,8,8,8,7,7,7,8,8,8,8,8,8],"s":[5,7,2,4,0,6,1,3,8]},{"n":9,"g":[3,3,3,2,0,0,0,0,0,3,3,3,2,0,0,1,0,0,3,3,2,2,1,1,1,1,1,3,3,2,4,1,4,4,4,6,3,5,4,4,4,4,4,4,6,3,5,5,5,4,4,6,6,6,3,3,5,5,5,6,6,7,6,3,5,5,5,7,7,7,7,8,3,5,5,5,7,7,7,8,8],"s":[4,6,2,0,3,1,8,5,7]},{"n":9,"g":[1,1,1,1,1,0,0,0,3,2,2,1,1,1,0,3,0,3,2,1,1,5,5,0,3,3,3,4,4,5,5,5,0,6,6,3,4,4,4,5,5,5,6,6,3,8,8,8,5,7,5,7,6,6,8,8,8,8,7,7,7,6,6,8,7,7,8,7,7,7,7,6,8,8,7,7,7,7,7,7,7],"s":[6,3,0,8,2,5,7,4,1]},{"n":9,"g":[0,0,0,0,0,1,1,1,6,0,2,0,0,0,0,1,6,6,0,2,0,0,0,1,1,6,6,2,2,2,2,2,3,1,1,6,4,4,2,5,5,3,3,6,6,5,4,2,5,5,6,6,6,6,5,5,2,5,5,7,6,6,6,5,5,5,5,7,7,6,6,6,7,7,7,7,7,7,8,8,6],"s":[2,6,1,5,0,3,8,4,7]},{"n":9,"g":[1,1,1,1,2,2,2,0,0,1,1,1,1,1,2,2,0,2,1,1,2,2,2,2,2,0,2,3,3,2,4,2,2,2,2,2,3,4,4,4,5,5,5,6,6,3,4,3,3,5,5,8,6,8,3,3,3,7,7,8,8,6,8,3,3,3,3,7,8,8,6,8,3,3,3,3,7,7,8,8,8],"s":[8,1,3,0,2,5,7,4,6]},{"n":9,"g":[0,0,0,0,1,1,1,1,1,0,2,0,0,1,1,1,1,3,2,2,2,0,0,0,1,3,3,4,2,2,0,0,1,1,3,3,4,4,2,2,6,6,6,3,3,7,4,2,2,2,6,6,3,5,7,7,7,7,7,6,3,3,8,7,8,8,8,7,8,8,8,8,7,7,7,8,8,8,8,8,8],"s":[3,6,2,7,1,8,5,0,4]},{"n":9,"g":[1,1,1,1,0,0,4,4,3,1,1,1,2,2,0,4,4,3,1,1,1,2,2,4,4,5,3,1,6,1,1,2,4,5,5,3,7,6,6,1,1,4,4,5,5,7,6,6,4,4,4,4,5,5,7,7,6,6,8,8,8,8,5,7,7,8,6,8,8,8,8,8,8,8,8,8,8,8,8,8,8],"s":[4,1,3,8,5,7,2,0,6]},{"n":9,"g":[0,0,0,0,1,1,1,1,1,0,0,2,0,0,3,1,3,3,0,2,2,0,3,3,1,1,3,0,0,0,0,3,3,3,3,3,0,0,0,0,4,3,4,4,3,0,0,5,4,4,4,4,7,3,5,5,5,6,6,7,7,7,7,5,8,6,6,6,7,7,7,7,5,8,8,8,6,6,7,7,7],"s":[0,6,1,5,7,2,4,8,3]},{"n":9,"g":[0,0,0,0,0,2,2,2,2,1,0,0,0,0,2,2,2,2,1,3,0,2,2,2,8,8,8,1,3,0,0,2,2,2,8,8,3,3,6,6,2,4,4,5,8,3,6,6,6,2,5,5,5,8,3,3,3,6,5,5,7,8,8,6,6,6,6,7,7,7,8,8,6,7,7,7,7,7,8,8,8],"s":[2,0,4,1,5,7,3,6,8]},{"n":9,"g":[2,0,0,1,1,1,3,3,3,2,0,0,1,1,1,1,1,3,2,2,0,0,0,1,1,1,3,2,2,2,4,4,1,1,3,3,2,2,2,2,4,4,5,5,5,6,2,4,4,4,4,5,5,7,6,2,6,6,5,5,5,5,7,6,2,6,6,6,7,7,7,7,6,6,6,6,6,6,7,7,8],"s":[1,3,0,7,4,6,2,5,8]},{"n":9,"g":[0,0,0,0,3,3,6,6,6,1,1,0,2,3,3,6,6,6,1,0,0,2,3,3,6,6,6,1,0,0,2,2,3,3,3,6,4,4,5,2,3,3,6,6,6,4,5,5,3,3,5,6,6,6,4,7,5,5,5,5,5,6,6,7,7,7,7,7,7,5,5,6,7,7,7,7,7,7,5,5,8],"s":[2,0,3,6,1,5,7,4,8]},{"n":9,"g":[0,0,0,0,0,1,1,1,1,0,0,0,0,0,3,4,4,1,0,2,0,0,0,3,4,1,1,2,2,2,3,3,3,4,4,4,2,2,2,3,5,3,4,4,4,2,2,5,5,5,3,3,4,4,2,5,5,7,6,6,6,4,4,2,7,5,7,7,8,6,6,6,7,7,7,7,7,8,6,6,6],"s":[0,8,1,4,7,2,6,3,5]},{"n":9,"g":[0,0,0,0,0,1,2,2,2,0,0,0,1,1,1,1,2,2,0,1,1,1,1,1,2,2,2,0,0,0,3,1,3,2,2,2,0,0,8,3,3,3,4,4,2,0,0,8,7,3,5,4,4,4,0,8,8,7,5,5,5,6,6,8,8,7,7,7,5,5,6,6,8,8,8,8,8,5,5,6,6],"s":[1,4,6,3,7,5,8,2,0]},{"n":9,"g":[2,2,0,0,0,1,1,1,1,2,0,0,1,1,1,1,3,3,2,5,1,1,1,4,3,3,3,5,5,1,1,4,4,3,3,6,5,5,5,4,4,3,3,6,6,5,8,5,4,6,6,6,6,6,8,8,4,4,7,6,6,6,6,8,4,4,7,7,6,7,6,6,8,8,8,8,7,7,7,7,6],"s":[3,5,0,7,4,2,8,6,1]},{"n":9,"g":[2,2,0,0,0,0,3,1,1,2,0,0,2,2,0,3,1,3,2,0,2,2,2,0,3,3,3,2,2,2,2,2,0,0,4,3,2,2,5,5,2,4,4,4,3,2,5,5,5,4,4,4,8,8,5,5,6,6,6,4,4,8,8,5,5,6,8,6,7,8,8,8,5,5,8,8,8,8,8,8,8],"s":[4,7,0,8,6,1,3,5,2]},{"n":9,"g":[0,0,0,0,0,0,4,4,1,0,0,0,2,2,2,4,1,1,0,0,0,0,0,2,4,4,4,3,0,0,2,2,2,2,4,4,3,0,0,2,2,5,4,4,7,3,3,3,2,5,5,4,4,7,3,6,8,5,5,5,5,5,7,6,6,8,7,7,7,5,5,7,6,8,8,7,7,7,7,7,7],"s":[3,7,5,0,6,4,1,8,2]},{"n":9,"g":[3,3,0,0,0,0,1,1,1,3,3,0,0,0,2,1,1,1,3,3,3,0,0,2,2,1,1,4,4,3,3,3,2,2,1,1,7,4,4,4,5,2,6,6,1,7,7,4,4,5,2,6,1,1,7,7,7,5,5,5,6,6,1,7,8,8,8,8,6,6,1,1,8,8,8,6,6,6,6,1,1],"s":[5,8,6,3,1,4,7,0,2]},{"n":9,"g":[1,1,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,3,1,0,0,0,2,0,0,0,3,4,0,4,0,2,2,2,3,3,4,0,4,2,2,5,5,5,3,4,4,4,2,2,5,5,6,6,4,4,4,2,2,7,5,5,6,4,4,4,7,7,7,5,5,6,4,4,8,8,8,7,5,6,6],"s":[3,1,4,7,0,6,8,5,2]},{"n":9,"g":[0,0,2,2,1,1,3,4,4,0,0,2,1,1,3,3,4,4,0,2,2,1,3,3,3,4,4,0,0,2,1,3,7,3,4,4,5,5,5,3,3,7,4,4,6,5,7,5,7,7,7,4,6,6,7,7,7,7,7,7,7,6,8,7,7,7,8,8,7,8,6,8,7,7,7,7,8,8,8,8,8],"s":[0,3,1,4,6,2,7,5,8]},{"n":9,"g":[2,2,2,0,0,0,0,0,1,2,2,2,2,5,5,0,0,1,2,4,2,2,2,5,0,0,0,2,4,2,2,2,5,3,3,3,2,4,4,4,5,5,3,6,6,2,4,7,7,5,3,3,3,6,4,4,7,7,5,3,6,6,6,4,7,7,5,5,7,7,7,6,4,8,7,7,7,7,6,6,6],"s":[3,8,0,6,2,4,7,5,1]},{"n":9,"g":[0,0,0,0,0,1,1,1,1,2,0,2,0,1,1,3,3,3,2,2,2,0,4,3,3,3,3,2,2,0,0,4,4,3,3,6,2,4,4,4,4,3,3,6,6,2,5,4,4,8,8,6,6,6,5,5,4,4,8,6,6,6,6,7,5,5,4,8,8,6,6,6,7,7,5,5,8,8,8,6,6],"s":[3,5,2,7,4,1,8,0,6]},{"n":9,"g":[0,0,0,0,0,0,0,1,1,0,0,0,2,2,0,1,1,1,0,0,2,2,0,0,1,4,1,2,2,2,2,3,1,1,4,1,2,2,2,6,3,3,3,4,4,2,2,6,6,6,5,3,5,4,2,6,6,7,5,5,3,5,4,6,6,6,7,7,5,5,5,4,8,8,8,7,7,7,7,7,7],"s":[6,8,2,4,7,5,1,3,0]},{"n":9,"g":[3,3,2,2,2,1,1,0,0,3,2,2,2,1,1,1,1,4,3,2,2,2,2,2,1,4,4,3,3,3,2,2,2,1,4,4,6,3,3,1,1,1,1,4,7,6,3,3,5,4,1,4,4,7,6,6,5,5,4,4,4,4,7,8,6,6,5,5,7,7,7,7,8,6,6,6,5,5,7,7,7],"s":[8,6,4,2,7,3,1,5,0]},{"n":9,"g":[0,0,2,2,2,2,2,1,8,0,0,2,2,2,1,1,1,8,0,3,2,2,2,1,8,8,8,0,3,2,2,2,1,8,8,8,3,3,3,4,4,6,8,8,8,3,5,5,4,6,6,8,8,8,5,5,4,4,6,6,6,6,8,5,5,7,4,7,7,6,6,8,5,5,7,7,7,6,6,8,8],"s":[0,6,3,1,4,2,7,5,8]},{"n":9,"g":[0,0,0,0,0,2,2,2,2,1,1,0,0,0,2,2,2,2,1,3,3,0,4,4,2,2,2,1,3,3,3,4,4,5,5,5,3,3,6,4,4,5,5,8,5,6,6,6,6,7,5,8,8,5,6,7,7,7,7,5,8,8,8,6,7,7,7,7,7,7,8,8,6,7,7,7,7,8,8,8,8],"s":[3,1,6,2,4,8,0,5,7]},{"n":9,"g":[0,0,0,0,0,0,0,0,1,0,0,0,0,3,0,0,1,1,2,0,0,3,3,0,4,1,1,2,3,3,3,3,3,4,1,1,2,2,3,3,4,4,4,5,1,2,2,2,4,4,6,5,5,1,2,2,6,6,6,6,5,5,5,2,2,6,7,6,6,6,8,5,2,2,7,7,7,8,8,8,8],"s":[1,8,0,2,4,7,5,3,6]},{"n":10,"g":[1,1,1,1,1,1,1,1,0,1,1,1,3,3,3,2,1,1,1,1,1,3,3,2,2,2,1,1,4,1,3,3,2,2,2,1,1,1,4,1,3,3,2,2,2,2,2,4,4,6,3,5,5,5,5,2,2,4,6,6,8,8,8,8,5,2,2,6,6,6,8,8,8,8,5,7,7,6,7,7,8,8,8,8,8,8,7,6,7,7,8,9,8,8,7,7,7,7,7,7],"s":[8,6,4,0,7,2,9,5,3,1]},{"n":10,"g":[0,0,0,0,0,1,1,1,2,2,0,0,0,0,1,1,1,1,1,2,0,0,0,0,0,1,1,1,1,2,0,3,6,1,1,1,1,2,2,2,0,3,6,1,1,4,4,4,5,5,3,3,6,1,1,4,4,5,5,5,3,3,6,6,6,5,5,5,7,7,9,9,9,9,6,5,8,5,7,7,9,6,6,6,6,8,8,8,8,8,9,6,6,6,6,6,6,8,8,8],"s":[2,4,9,1,5,7,3,8,6,0]},{"n":10,"g":[2,0,0,0,1,1,1,1,1,4,2,2,0,0,1,1,5,5,4,4,2,2,0,3,5,5,5,6,6,4,2,2,3,3,5,5,6,6,6,4,2,2,3,5,5,6,6,6,4,4,8,2,2,5,6,6,6,6,7,7,8,8,2,2,8,6,6,9,9,7,8,8,8,8,8,8,6,9,9,7,9,9,9,9,9,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9],"s":[1,4,0,2,8,3,6,9,5,7]},{"n":10,"g":[1,1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,2,2,2,4,1,1,1,1,0,2,2,2,2,4,3,1,1,1,0,3,2,4,2,4,3,3,3,3,3,3,6,4,4,4,3,3,3,3,5,5,6,6,7,7,3,3,3,9,9,5,8,6,7,7,3,3,3,9,5,5,8,7,7,7,3,9,3,9,9,5,8,7,7,7,3,9,9,9,5,5,5,7,7,7],"s":[3,1,5,0,8,4,7,9,6,2]},{"n":10,"g":[1,1,0,0,0,0,2,2,2,2,1,1,1,1,1,0,0,0,2,2,1,1,1,0,0,0,0,2,2,2,1,1,1,0,0,0,4,3,3,3,1,1,1,1,7,7,4,3,5,3,1,1,8,7,7,4,4,4,5,3,8,8,8,8,7,6,6,5,5,5,8,8,8,7,7,7,6,6,6,5,8,8,8,9,7,9,6,9,6,5,8,8,8,9,9,9,9,9,5,5],"s":[2,0,7,9,6,8,5,3,1,4]},{"n":10,"g":[2,2,2,2,1,1,1,1,0,0,2,2,2,2,1,5,3,1,3,3,2,2,5,5,5,5,3,3,3,3,2,2,2,2,5,6,6,3,8,3,2,4,4,4,5,6,6,8,8,3,4,4,4,5,5,6,6,8,8,3,7,7,4,7,9,6,8,8,8,8,7,7,7,7,9,6,6,8,8,8,7,9,9,9,9,9,9,9,9,8,7,9,9,9,9,9,9,9,9,9],"s":[8,4,0,7,1,3,5,2,9,6]},{"n":10,"g":[1,1,1,3,0,0,0,0,2,4,1,1,1,3,3,2,2,2,2,4,1,1,1,1,3,3,3,2,2,4,1,1,3,3,3,3,2,2,2,4,1,1,1,3,3,5,5,5,2,4,1,1,1,3,3,5,5,7,7,9,6,1,1,5,5,5,5,5,7,9,6,1,6,5,5,5,7,7,7,9,6,6,6,8,7,7,7,7,7,9,8,8,8,8,7,7,7,7,9,9],"s":[4,1,7,2,9,5,0,6,3,8]},{"n":10,"g":[3,3,0,1,1,1,1,1,1,7,3,3,3,2,2,2,1,7,7,7,3,3,2,2,4,2,2,7,7,7,3,3,3,3,4,5,2,2,5,7,3,3,4,3,4,5,5,5,5,7,8,4,4,4,4,4,5,5,7,7,8,8,6,6,6,6,7,5,7,7,8,8,8,6,7,7,7,7,7,7,8,6,6,6,7,7,9,7,7,7,8,8,8,9,9,9,9,9,9,7],"s":[2,6,3,1,4,7,5,9,0,8]},{"n":10,"g":[2,2,0,0,0,0,0,1,1,1,2,2,4,4,0,4,0,0,1,1,2,4,4,4,4,4,1,1,1,1,2,4,4,4,4,4,1,5,3,1,4,4,4,4,6,5,5,5,5,5,4,4,4,6,6,5,5,5,5,5,7,4,4,4,6,5,5,5,8,5,7,7,7,6,6,8,8,5,8,5,7,9,7,6,6,6,8,5,8,5,9,9,6,6,6,8,8,8,8,8],"s":[5,9,0,8,3,7,4,2,6,1]},{"n":10,"g":[2,3,3,3,3,3,0,0,5,1,2,2,2,3,3,3,3,0,5,1,2,2,3,3,3,3,3,5,5,5,4,2,2,4,3,3,5,5,6,5,4,2,4,4,3,3,6,6,6,5,4,4,4,4,4,3,6,6,5,5,4,4,4,4,9,6,6,5,5,5,4,4,7,4,9,6,6,5,5,5,7,7,7,7,9,6,6,8,5,5,7,9,9,9,9,6,6,8,8,8],"s":[6,9,1,4,0,8,5,2,7,3]},{"n":10,"g":[2,1,1,1,1,1,1,3,3,0,2,1,1,2,1,1,3,3,4,4,2,1,2,2,1,1,3,3,3,4,2,1,2,2,3,3,3,4,4,4,2,2,2,2,2,3,4,4,4,4,2,2,2,2,3,3,5,5,4,4,2,6,6,6,5,5,5,5,5,4,6,6,8,6,7,7,7,9,9,9,6,6,8,8,8,8,7,7,9,9,8,8,8,8,8,8,9,9,9,9],"s":[9,2,0,4,8,6,1,5,3,7]},{"n":10,"g":[0,0,0,1,2,2,2,2,2,2,0,1,1,1,2,2,2,2,2,2,0,1,1,1,2,2,5,5,5,5,0,1,3,1,1,2,2,2,2,5,6,3,3,3,3,2,4,5,5,5,6,6,6,6,5,2,2,5,5,5,6,7,6,6,5,5,5,5,9,5,6,7,6,7,7,7,7,5,9,5,6,7,7,7,7,7,8,8,9,9,6,7,7,7,7,7,7,9,9,9],"s":[1,3,5,2,6,8,0,4,7,9]},{"n":10,"g":[0,0,0,0,0,0,0,0,1,1,2,2,2,2,2,0,1,1,1,1,2,2,0,0,0,0,3,3,3,1,4,2,2,2,2,0,0,0,3,3,4,4,4,2,2,7,3,3,3,3,7,7,4,4,7,7,6,6,3,5,7,7,7,4,7,6,6,6,5,5,7,7,7,7,7,7,6,6,5,5,7,7,7,7,7,7,8,5,5,5,9,7,7,7,7,7,8,8,8,5],"s":[4,7,1,8,2,9,5,3,6,0]},{"n":10,"g":[1,1,1,1,1,1,0,0,2,2,1,1,1,1,1,1,1,0,0,2,1,1,1,5,1,1,1,0,2,2,4,4,1,5,5,5,5,3,2,2,7,4,4,5,5,5,5,2,2,2,7,4,5,5,8,5,5,6,2,6,7,4,4,8,8,6,6,6,6,6,7,7,4,8,8,8,6,6,8,6,7,7,4,4,8,8,8,8,8,6,9,7,7,8,8,8,8,8,6,6],"s":[6,3,9,7,2,5,8,1,4,0]},{"n":10,"g":[1,1,1,2,2,2,0,0,0,0,1,1,1,1,2,2,2,2,2,0,1,1,2,2,2,2,4,3,3,3,1,1,1,1,2,2,4,4,4,3,1,1,1,1,5,7,7,4,4,4,8,8,8,5,5,7,7,6,4,6,8,5,5,5,5,7,7,6,6,6,8,8,8,8,8,7,7,9,9,6,8,8,8,8,9,9,7,9,9,6,8,8,8,8,9,9,9,9,9,6],"s":[6,0,2,9,7,3,8,5,1,4]},{"n":10,"g":[3,1,1,1,1,1,1,1,0,0,3,1,3,3,1,1,2,2,2,0,3,1,3,1,1,1,1,2,2,0,3,3,3,4,4,2,2,2,2,0,3,3,4,4,4,2,4,2,2,2,5,3,4,6,4,4,4,4,2,2,5,5,6,6,6,4,4,4,8,2,6,5,6,6,7,4,4,4,8,2,6,6,6,6,7,8,8,8,8,8,6,6,6,7,7,7,7,8,8,9],"s":[8,5,7,1,3,0,2,4,6,9]},{"n":10,"g":[2,3,3,3,3,0,0,1,1,1,2,3,2,3,3,3,3,1,1,1,2,3,2,2,2,3,3,3,1,1,2,2,2,2,3,3,3,3,1,1,2,2,2,2,5,5,5,1,1,4,2,2,5,5,5,1,1,1,4,4,9,9,5,5,5,6,1,1,6,6,7,9,5,5,6,6,6,6,6,6,9,9,9,9,9,8,8,6,6,6,9,9,8,8,8,8,6,6,6,6],"s":[5,7,2,4,9,3,8,0,6,1]},{"n":10,"g":[2,2,1,1,1,0,0,0,0,0,2,2,2,2,1,0,0,6,6,0,2,2,5,2,1,3,3,6,0,0,2,2,5,2,1,3,3,6,6,0,4,2,5,1,1,3,3,3,6,6,5,5,5,5,5,5,3,3,6,6,9,5,5,8,8,5,5,5,6,6,9,9,5,5,8,8,7,8,6,6,9,5,5,8,8,8,8,8,6,8,9,9,9,8,8,8,8,8,8,8],"s":[7,4,1,5,0,3,8,6,9,2]},{"n":10,"g":[2,2,2,2,2,2,2,0,0,0,2,2,2,0,0,0,0,0,3,1,2,2,2,4,4,4,3,3,3,3,2,2,2,4,4,6,6,3,3,3,2,2,4,4,6,6,6,5,5,5,2,4,4,6,6,6,5,5,8,5,2,7,6,6,6,6,6,6,8,8,9,7,9,6,8,8,8,8,8,8,9,9,9,6,6,8,8,8,8,8,9,9,6,6,8,8,8,8,8,8],"s":[7,9,2,8,3,6,4,1,5,0]},{"n":10,"g":[0,0,0,0,0,0,1,1,3,3,0,1,1,1,1,1,1,1,3,3,2,2,1,4,1,1,1,1,1,3,2,4,4,4,1,1,6,1,6,3,2,4,4,4,4,6,6,6,6,6,2,5,5,4,6,6,8,8,8,6,2,2,2,9,6,6,8,8,6,6,7,2,9,9,6,6,6,8,8,8,7,9,9,6,6,6,6,8,8,8,7,9,9,9,9,9,6,8,8,8],"s":[3,6,1,9,4,2,8,0,7,5]},{"n":10,"g":[2,2,2,0,0,1,1,1,1,4,2,2,2,2,0,0,6,1,1,4,2,2,2,0,0,0,6,1,4,4,2,2,3,3,3,3,6,1,4,4,2,2,5,3,3,6,6,4,4,4,5,5,5,5,6,6,7,7,4,9,5,9,9,5,6,6,8,7,4,9,5,9,9,8,8,8,8,7,4,9,9,9,9,9,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],"s":[3,8,0,2,9,1,5,7,4,6]},{"n":10,"g":[4,4,1,1,1,1,1,0,2,2,4,4,5,1,3,3,1,2,2,2,4,4,5,5,3,3,3,2,2,8,4,4,5,5,3,3,3,3,3,8,4,5,5,5,3,3,6,6,6,8,4,4,5,5,5,6,6,6,8,8,7,7,7,5,6,6,6,8,8,8,9,9,7,5,6,8,8,8,8,8,9,9,7,9,6,8,8,8,8,8,9,9,9,9,9,9,8,8,8,8],"s":[7,3,8,5,0,4,6,2,9,1]},{"n":10,"g":[4,0,0,0,0,0,0,1,1,1,4,0,4,2,2,2,2,2,2,1,4,4,4,4,3,3,2,2,2,6,4,4,4,3,3,3,3,2,2,6,4,4,4,4,4,3,3,3,3,6,5,5,4,3,3,3,3,8,6,6,5,5,5,3,3,3,3,8,6,9,5,7,5,5,3,3,8,8,8,9,7,7,8,5,3,8,8,8,9,9,7,8,8,8,8,8,8,9,9,9],"s":[3,9,6,4,2,0,8,1,5,7]},{"n":10,"g":[1,1,1,1,1,3,2,2,2,0,6,1,1,1,1,3,3,3,2,2,6,1,1,1,1,1,3,2,2,2,6,1,9,9,4,1,3,4,4,2,6,1,1,9,4,4,4,4,4,2,6,1,1,9,9,5,4,5,4,2,6,6,9,9,7,5,5,5,5,2,6,9,9,7,7,7,7,5,5,2,8,9,9,9,7,7,5,5,5,2,9,9,9,7,7,7,7,7,7,2],"s":[9,3,8,6,4,7,1,5,0,2]},{"n":10,"g":[7,3,3,3,3,0,0,0,1,1,7,3,3,3,3,0,2,2,1,1,7,3,3,4,4,4,4,2,4,4,7,7,3,3,3,4,4,4,4,4,7,7,6,6,4,4,5,5,5,5,7,7,6,6,6,4,5,5,5,8,7,7,7,7,6,5,5,5,8,8,7,8,8,8,8,5,8,5,8,8,7,9,8,8,8,8,8,8,8,9,9,9,9,9,9,9,9,9,9,9],"s":[6,9,7,2,5,8,4,0,3,1]},{"n":10,"g":[2,2,2,0,0,0,1,1,1,1,2,2,0,0,0,1,1,6,1,1,2,0,0,0,0,1,6,6,1,3,2,0,0,0,0,6,6,1,1,3,5,5,4,4,4,6,6,3,3,3,5,5,5,4,4,6,6,6,6,6,5,7,7,4,6,6,8,6,8,6,7,7,4,4,9,8,8,8,8,8,7,9,9,4,9,8,8,8,8,8,7,7,9,9,9,8,8,8,8,8],"s":[5,8,0,9,4,2,7,1,6,3]},{"n":10,"g":[6,1,1,1,1,1,1,1,1,0,6,2,2,2,2,3,3,1,1,3,6,6,6,2,2,3,3,3,3,3,6,6,6,2,5,5,3,4,4,3,6,6,6,2,5,5,4,4,4,4,6,6,6,2,2,5,4,4,8,4,6,8,8,8,8,8,4,4,8,4,6,7,7,8,8,8,8,4,8,4,7,7,9,8,8,8,8,8,8,4,9,9,9,9,9,8,8,8,8,8],"s":[9,7,3,6,8,5,0,2,4,1]},{"n":10,"g":[0,0,0,0,0,0,2,1,1,1,0,0,0,3,3,0,2,2,2,1,0,0,3,3,3,3,2,2,5,5,7,0,3,6,3,3,4,5,5,5,7,0,3,6,6,6,4,5,5,5,7,3,3,7,7,6,5,5,5,5,7,7,7,7,6,6,5,5,8,5,7,7,7,7,7,8,8,5,8,5,7,7,7,7,7,8,8,5,8,5,7,9,8,8,8,8,8,8,8,8],"s":[3,9,7,2,6,8,4,0,5,1]},{"n":10,"g":[1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0,3,2,0,0,6,6,6,1,0,0,3,2,2,2,6,1,1,1,1,3,3,3,3,3,6,6,6,6,6,3,3,3,4,3,6,6,6,5,5,5,3,3,4,3,6,6,6,5,5,3,3,3,3,3,8,8,7,7,5,5,5,5,5,3,8,8,8,9,9,5,5,5,3,3,8,9,9,9,5,5,5,5,3,3],"s":[7,4,9,6,8,5,1,3,0,2]},{"n":10,"g":[1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,0,2,1,1,1,1,1,1,1,1,0,2,1,1,3,1,3,3,5,2,2,2,1,4,3,3,3,3,5,2,2,2,4,4,4,4,3,3,5,5,2,2,4,6,6,6,3,5,5,5,2,5,6,6,9,9,7,7,7,5,5,5,6,8,8,9,7,7,5,5,7,7,6,8,9,9,9,7,7,7,7,7],"s":[8,0,9,5,1,7,3,6,2,4]},{"n":10,"g":[0,2,2,2,2,2,2,1,1,1,0,2,2,2,2,2,2,2,1,1,2,2,2,4,4,4,5,1,1,1,2,2,4,4,4,4,5,1,3,1,2,4,4,4,6,4,5,5,1,1,8,8,4,6,6,6,5,5,5,5,8,8,8,8,6,6,6,7,5,7,8,9,9,9,9,9,6,7,7,7,8,9,8,9,9,7,7,7,7,7,8,8,8,9,9,9,9,9,7,7],"s":[0,9,1,8,3,6,4,7,2,5]},{"n":10,"g":[1,1,1,1,2,2,2,2,0,3,1,1,1,1,2,1,1,2,2,3,5,5,5,1,1,1,2,2,2,3,5,7,7,7,1,7,7,2,3,3,5,7,7,7,1,7,7,4,3,3,5,5,7,7,7,7,7,4,3,3,8,5,6,6,6,6,7,7,3,3,8,6,6,9,7,7,7,3,3,9,8,6,6,9,9,9,9,9,3,9,8,9,9,9,9,9,9,9,9,9],"s":[8,2,6,9,7,1,3,5,0,4]},{"n":10,"g":[3,3,3,3,0,0,1,1,1,1,3,3,3,3,3,1,1,4,4,1,3,3,3,2,2,2,2,4,1,1,3,3,3,3,3,2,4,4,7,7,3,3,3,3,2,2,4,4,7,7,3,3,5,5,2,4,4,7,7,7,3,3,5,8,9,6,4,4,4,7,3,3,8,8,9,9,9,9,9,7,8,3,8,8,9,9,9,7,7,7,8,8,8,9,9,9,9,9,9,9],"s":[4,6,3,1,7,2,5,9,0,8]},{"n":10,"g":[4,4,4,1,1,2,2,2,0,0,4,4,4,1,1,2,2,2,2,0,4,4,4,3,1,1,2,5,2,0,4,3,3,3,1,1,2,5,2,2,4,4,4,3,3,3,3,5,5,5,4,5,5,5,5,5,5,5,5,5,6,6,6,5,5,5,5,5,5,5,6,6,6,6,7,5,8,5,8,8,6,6,6,7,7,7,8,8,8,8,6,6,7,7,7,7,8,8,8,9],"s":[8,3,6,2,0,5,1,4,7,9]},{"n":10,"g":[0,0,0,0,0,0,0,0,5,5,0,0,0,1,0,0,0,0,5,2,0,0,0,1,0,4,4,0,5,2,0,0,3,1,1,1,4,4,5,5,0,0,3,3,3,4,4,4,4,5,0,0,3,6,8,8,7,7,5,5,0,6,6,6,6,8,8,7,5,9,6,6,6,8,8,8,7,7,5,9,6,6,6,8,8,8,8,9,9,9,6,8,8,8,8,8,8,9,9,9],"s":[0,3,9,2,5,8,1,6,4,7]},{"n":10,"g":[0,0,0,2,2,1,1,1,1,1,0,4,5,5,2,2,2,1,3,3,0,4,5,5,5,2,3,3,3,3,4,4,5,5,5,3,3,3,3,6,4,5,5,7,7,3,3,3,6,6,4,5,5,5,7,7,7,3,6,6,4,5,9,9,9,7,6,6,6,6,4,5,5,9,9,7,7,6,6,6,4,8,5,9,7,7,9,6,6,6,8,8,8,9,9,9,9,9,6,6],"s":[2,7,5,8,0,3,9,6,1,4]},{"n":10,"g":[4,4,0,0,0,0,0,1,1,1,4,4,0,2,2,1,1,1,1,1,4,2,2,2,2,1,1,1,1,1,4,4,2,2,1,1,1,3,1,5,4,4,4,2,3,3,3,3,5,5,4,4,6,2,2,2,2,3,5,5,4,4,6,2,3,3,3,3,5,7,4,6,6,8,8,3,3,9,5,7,4,6,6,6,8,8,8,9,9,9,6,6,8,8,8,9,9,9,9,9],"s":[3,5,1,7,0,8,2,9,4,6]},{"n":10,"g":[3,3,2,2,2,0,0,0,0,1,3,2,2,2,0,0,0,1,1,1,3,3,3,2,2,2,0,0,0,1,3,3,3,3,2,2,2,4,4,1,3,3,2,2,2,4,4,4,4,1,3,3,3,4,4,4,4,4,4,5,3,6,8,8,4,9,7,7,7,5,3,6,8,8,8,9,9,9,7,5,8,8,8,8,8,9,9,9,7,7,8,8,8,8,9,9,7,7,7,7],"s":[5,7,3,0,6,9,1,8,2,4]},{"n":10,"g":[1,1,1,1,2,2,2,2,0,0,1,3,3,2,2,2,2,2,2,4,3,3,3,3,6,2,2,2,4,4,3,3,3,3,6,6,5,5,4,4,3,3,8,3,6,5,5,5,5,4,9,3,8,3,6,6,7,5,5,5,9,3,8,3,6,7,7,7,7,7,9,3,8,8,6,6,7,7,7,7,9,8,8,8,8,8,8,7,7,7,9,9,8,8,8,8,8,8,7,7],"s":[8,0,5,2,9,7,4,6,3,1]},{"n":10,"g":[0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,1,1,2,2,3,0,0,0,0,0,0,1,2,6,3,3,0,0,0,0,0,4,4,6,3,3,3,3,3,3,4,4,6,6,3,3,3,3,5,5,5,6,6,6,7,3,3,5,5,8,5,6,6,6,7,7,7,5,8,8,5,6,6,6,7,8,8,5,8,5,5,6,6,6,9,8,8,8,8,5,5,6,6,6],"s":[3,6,8,1,7,5,9,2,4,0]},{"n":10,"g":[2,2,0,0,0,0,0,0,0,1,2,2,0,0,0,1,0,1,1,1,2,2,2,0,1,1,1,1,1,3,2,4,2,2,2,1,1,1,1,3,4,4,2,1,1,1,1,3,3,3,4,4,4,5,5,8,1,3,3,3,4,6,6,7,7,8,1,3,3,9,6,6,7,7,7,8,9,9,9,9,6,7,7,8,8,8,9,9,9,9,6,7,7,8,8,9,9,9,9,9],"s":[6,8,2,9,0,4,1,3,5,7]},{"n":10,"g":[2,2,2,2,2,2,3,3,3,0,1,1,1,2,2,2,3,6,3,3,1,1,2,2,2,2,3,6,3,3,7,1,1,4,2,5,6,6,3,3,7,7,4,4,2,5,6,6,3,6,7,7,7,7,2,5,5,6,6,6,7,9,9,8,8,8,8,6,6,6,7,9,8,8,8,8,8,8,6,6,9,9,8,8,8,8,8,8,6,6,9,9,8,8,8,8,8,8,6,6],"s":[9,2,4,8,3,5,7,0,6,1]},{"n":10,"g":[3,0,0,0,0,0,1,1,1,1,3,3,0,1,1,1,1,2,1,1,3,3,0,1,1,2,2,2,2,2,3,3,3,3,4,4,4,2,2,2,4,4,4,4,4,2,2,2,2,5,4,4,4,4,2,2,2,5,5,5,4,4,6,4,2,2,2,8,8,5,6,6,6,6,8,2,8,8,8,7,6,6,6,8,8,2,8,7,7,7,6,6,8,8,8,8,8,7,9,9],"s":[1,3,5,0,4,7,2,9,6,8]},{"n":10,"g":[2,2,2,1,1,1,1,1,3,0,2,2,2,2,1,1,1,1,3,3,2,6,6,6,1,1,1,1,3,3,2,2,6,6,5,1,3,3,3,3,2,6,6,5,5,5,4,3,3,3,2,2,6,6,5,5,5,5,5,7,6,6,6,6,8,8,5,7,7,7,8,8,6,8,8,7,5,5,5,7,8,8,8,8,8,7,7,5,7,7,9,9,8,8,8,7,7,7,7,7],"s":[9,7,0,8,6,4,2,5,3,1]},{"n":10,"g":[1,1,1,1,1,0,0,0,0,0,2,2,1,1,1,1,1,4,0,0,2,5,5,1,1,3,3,4,4,4,2,5,5,1,3,3,4,4,4,4,2,5,5,1,1,3,4,6,6,4,2,5,5,5,7,3,3,6,6,6,7,7,5,5,7,3,3,3,6,6,7,5,5,7,7,3,3,3,3,8,7,5,7,7,7,3,3,3,8,8,7,7,7,7,7,7,9,9,8,8],"s":[5,2,0,4,6,1,8,3,9,7]},{"n":10,"g":[1,1,1,0,0,0,0,2,2,2,4,4,1,0,3,3,3,2,2,2,4,4,4,0,0,3,3,3,3,2,4,4,4,3,3,3,7,3,5,5,4,4,3,3,7,7,7,5,5,5,4,4,6,7,7,7,7,7,5,5,9,6,6,7,7,7,5,5,5,5,9,9,9,9,7,7,8,5,8,8,9,9,9,7,7,8,8,5,8,8,9,9,9,9,8,8,8,8,8,8],"s":[5,2,9,7,0,8,1,4,6,3]},{"n":10,"g":[2,2,0,0,1,1,1,1,1,1,2,2,0,1,1,1,3,7,7,7,2,2,2,2,2,3,3,3,7,7,5,5,5,3,3,3,4,7,7,7,5,4,4,4,4,3,4,7,7,7,5,8,4,8,4,4,4,7,7,7,8,8,8,8,8,6,6,6,7,7,8,8,8,8,9,6,9,7,7,7,8,8,9,9,9,9,9,9,7,7,8,8,8,9,9,9,9,9,9,7],"s":[3,5,2,4,6,0,7,9,1,8]},{"n":10,"g":[0,0,0,0,0,0,1,1,1,1,0,3,0,6,0,5,5,1,1,1,3,3,6,6,6,5,1,1,2,2,3,6,6,6,6,5,5,2,2,7,3,3,6,6,6,5,5,4,4,7,8,6,6,6,6,7,5,5,5,7,8,8,6,6,6,7,5,5,5,7,8,6,6,6,9,7,7,7,7,7,8,6,8,8,9,7,7,7,7,7,8,8,8,9,9,9,9,9,7,7],"s":[1,7,9,0,8,6,3,5,2,4]},{"n":10,"g":[1,1,0,0,0,0,3,3,4,6,1,1,0,0,0,0,3,3,4,6,1,2,2,2,0,3,3,4,4,6,5,2,2,3,3,3,3,4,4,6,5,5,5,5,5,4,4,4,6,6,5,5,5,8,8,4,4,6,6,9,5,5,8,8,8,8,6,6,6,9,7,5,5,8,8,6,6,6,6,9,7,5,5,8,8,8,8,9,6,9,7,8,8,8,8,8,9,9,9,9],"s":[4,1,3,5,7,2,8,0,6,9]},{"n":10,"g":[0,1,1,1,1,1,1,1,1,1,0,1,1,1,3,3,3,3,3,3,0,2,1,1,4,4,4,3,3,3,0,4,4,1,4,3,3,3,9,9,0,4,4,4,4,3,3,9,9,9,0,4,4,4,5,5,5,9,9,9,0,4,4,4,6,6,7,9,9,9,0,6,6,6,6,6,7,7,7,9,8,8,8,8,8,8,8,9,9,9,8,8,8,8,8,8,9,9,9,9],"s":[0,3,1,7,2,6,4,8,5,9]},{"n":10,"g":[0,0,0,0,1,1,1,1,7,7,0,2,0,0,1,4,1,1,7,7,2,2,2,2,2,4,1,1,1,7,3,2,5,2,2,4,4,1,1,7,3,5,5,2,5,5,4,4,4,7,3,3,5,5,5,5,4,4,4,7,3,3,3,3,3,6,6,6,4,7,3,6,6,6,6,6,7,7,7,7,3,3,6,6,6,6,8,7,7,7,3,3,8,8,8,8,8,7,7,9],"s":[1,4,2,0,7,3,5,8,6,9]},{"n":10,"g":[5,5,5,2,1,1,1,1,0,3,5,5,2,2,2,1,1,1,3,3,5,5,2,2,2,2,1,3,3,3,5,5,5,5,2,2,1,1,3,3,4,4,5,5,1,1,1,3,3,3,8,5,5,6,6,6,6,6,6,3,8,8,8,6,6,6,6,7,9,3,8,6,6,6,6,8,7,7,9,9,8,8,6,8,8,8,7,7,9,9,8,8,8,8,7,7,7,9,9,9],"s":[8,5,3,9,0,2,4,6,1,7]},{"n":10,"g":[0,0,2,2,1,1,1,1,1,1,0,0,2,2,1,1,1,4,4,4,0,2,2,3,3,1,1,4,4,4,5,2,2,3,3,3,1,4,4,4,5,5,5,7,3,7,1,4,4,9,5,6,6,7,7,7,7,4,7,9,5,6,6,6,6,7,7,7,7,9,5,6,6,6,6,6,6,7,9,9,6,6,6,6,8,6,7,7,9,9,6,6,6,6,9,9,9,9,9,9],"s":[1,6,2,5,8,0,3,7,4,9]},{"n":10,"g":[1,2,2,2,2,2,0,0,0,0,1,1,2,2,2,2,0,0,0,3,1,1,4,4,2,2,2,0,3,3,5,5,4,4,2,2,2,0,0,3,5,5,5,4,4,4,2,0,3,3,5,5,5,7,4,6,6,3,3,3,5,5,5,7,4,4,6,3,6,6,8,8,9,7,7,9,6,6,6,6,8,9,9,9,9,9,6,6,6,6,9,9,9,9,6,6,6,6,6,6],"s":[7,1,6,9,5,2,8,4,0,3]},{"n":10,"g":[1,1,1,1,1,1,1,1,0,3,7,7,1,4,1,3,3,1,3,3,7,2,2,4,3,3,3,1,3,3,7,2,7,4,4,3,3,1,3,3,7,2,7,4,4,4,3,3,3,3,7,7,7,5,4,6,6,3,6,3,9,7,7,7,4,6,6,6,6,3,9,7,4,4,4,8,8,8,6,6,9,7,4,4,4,4,4,8,6,6,9,9,9,9,4,4,8,8,8,8],"s":[8,4,2,9,5,3,6,1,7,0]},{"n":10,"g":[2,2,2,5,5,5,0,0,3,1,8,2,5,5,5,0,0,3,3,1,8,2,2,2,5,5,3,3,3,3,8,5,5,2,5,5,4,4,3,3,8,8,5,5,5,4,4,4,4,3,8,8,8,5,5,5,6,6,4,3,8,8,5,5,6,5,6,4,4,4,8,7,7,7,6,6,6,6,6,6,8,8,8,7,7,9,9,9,9,6,8,8,8,8,9,9,9,9,9,9],"s":[7,9,1,8,5,3,6,2,0,4]},{"n":10,"g":[1,1,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,1,1,1,1,1,0,2,0,0,0,5,5,5,3,3,3,2,2,2,0,5,4,4,4,3,3,3,2,2,2,5,5,5,4,3,6,3,2,2,2,7,4,4,4,3,6,3,8,8,8,7,7,4,9,9,3,3,8,8,8,7,4,4,9,9,9,9,8,8,8,7,7,7,7,7,9,9,9,8,8],"s":[8,3,6,4,2,0,5,1,9,7]},{"n":10,"g":[3,3,3,3,1,1,1,1,0,0,3,3,4,4,1,1,2,2,2,2,3,3,3,4,4,1,5,5,5,2,3,3,3,4,4,1,5,5,5,5,3,3,4,4,4,5,5,5,5,5,3,3,3,6,6,5,7,7,7,9,3,3,8,6,6,5,7,7,9,9,8,3,8,6,6,6,7,7,9,9,8,8,8,8,7,7,7,9,9,9,8,8,8,7,7,7,7,9,9,9],"s":[8,4,9,0,2,5,3,6,1,7]},{"n":10,"g":[0,0,0,1,1,1,1,2,2,2,0,1,1,1,1,2,2,2,2,2,0,1,1,1,1,2,2,2,4,2,0,0,3,1,3,2,2,2,4,2,0,3,3,3,3,5,2,4,4,4,8,8,9,9,3,5,5,6,4,4,8,9,9,7,7,5,6,6,6,4,8,9,9,7,7,7,6,4,4,4,8,9,9,7,7,6,6,4,4,4,9,9,9,7,7,6,6,4,4,4],"s":[1,3,7,4,9,6,8,5,0,2]},{"n":10,"g":[1,1,0,0,0,0,0,2,2,2,1,1,0,0,3,3,0,2,2,2,4,4,4,0,3,3,3,2,3,3,4,4,4,4,5,5,3,3,3,3,4,4,7,4,5,5,5,3,6,6,7,4,7,7,7,8,5,3,6,6,7,7,7,7,8,8,8,6,6,8,9,7,9,9,8,8,8,6,8,8,9,7,9,9,9,8,8,8,8,8,9,9,9,8,8,8,8,8,8,8],"s":[4,0,7,9,3,6,8,1,5,2]},{"n":10,"g":[2,2,2,1,1,1,1,1,0,0,2,4,2,2,4,1,3,1,1,1,2,4,4,4,4,3,3,3,1,1,2,4,4,3,3,3,3,3,1,1,6,4,4,4,5,5,7,7,7,7,6,6,5,5,5,5,8,7,7,7,6,6,9,9,9,5,8,8,7,7,6,9,9,9,9,5,8,8,8,7,6,9,9,9,9,9,9,8,8,8,6,9,9,9,9,9,9,9,8,8],"s":[8,5,0,6,2,4,1,9,7,3]},{"n":10,"g":[1,1,1,1,0,0,0,3,3,3,2,2,1,1,1,1,0,0,3,3,2,2,2,2,1,5,5,5,5,3,2,2,2,2,1,1,1,5,5,3,2,4,2,1,1,1,1,5,5,7,2,4,1,1,1,1,5,5,5,7,2,4,1,6,6,6,5,5,5,7,2,4,4,6,6,8,9,9,7,7,4,4,4,4,6,8,8,9,9,9,4,4,4,4,8,8,8,9,9,9],"s":[4,2,0,9,1,6,3,8,5,7]},{"n":10,"g":[0,0,0,0,0,0,0,0,0,0,0,2,2,1,1,0,0,0,0,0,0,2,2,1,1,0,0,0,0,4,2,2,2,1,3,4,4,0,0,4,2,1,1,1,3,4,4,0,4,4,2,2,5,3,3,6,4,4,4,4,2,5,5,3,3,6,6,6,7,7,2,5,5,6,6,6,6,7,7,7,5,5,5,6,9,9,9,8,8,7,5,5,5,9,9,9,9,9,9,7],"s":[0,3,1,4,8,2,6,9,7,5]},{"n":10,"g":[2,2,2,2,2,0,0,0,1,1,2,2,2,2,2,2,0,0,3,1,2,5,2,2,3,3,3,3,3,3,2,5,4,4,4,4,4,4,3,3,5,5,4,6,4,4,4,4,7,7,8,5,6,6,6,4,4,4,7,7,8,8,8,6,6,4,4,4,7,7,8,6,6,6,9,9,9,7,7,9,8,8,6,6,6,6,9,9,9,9,8,8,6,6,6,6,9,9,9,9],"s":[5,9,2,8,4,1,3,7,0,6]},{"n":10,"g":[3,3,3,3,4,0,0,0,0,1,3,3,3,3,4,0,0,5,1,1,3,2,2,4,4,4,5,5,5,1,3,2,4,4,4,6,5,8,8,8,3,4,4,4,4,6,5,9,9,8,4,4,4,4,6,6,5,9,9,8,6,6,6,4,6,6,5,9,9,8,7,7,6,6,6,9,5,5,9,8,7,6,6,9,9,9,9,9,9,8,7,6,6,9,9,9,9,9,9,9],"s":[5,8,2,0,3,6,4,1,9,7]},{"n":10,"g":[0,0,0,0,0,2,2,1,1,1,0,0,2,2,0,2,2,3,3,1,0,0,2,2,2,2,3,3,3,3,7,7,5,5,4,4,4,3,3,3,7,5,5,5,4,4,4,6,6,3,7,5,5,8,8,4,4,6,6,3,7,5,5,8,8,8,8,6,3,3,7,7,8,8,8,8,6,6,6,6,7,7,8,8,6,6,6,8,8,6,9,8,8,8,8,8,8,8,8,8],"s":[4,9,5,8,6,2,7,1,3,0]},{"n":10,"g":[2,2,2,2,2,0,0,0,1,1,2,2,2,2,2,2,0,0,0,1,2,2,2,3,3,3,3,0,0,0,7,7,2,2,2,2,3,6,6,4,7,7,2,7,2,3,3,6,4,4,7,7,7,7,5,5,5,6,4,4,8,8,7,7,7,7,6,6,6,4,8,9,7,9,9,7,6,9,6,6,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],"s":[5,9,1,6,8,4,7,2,0,3]},{"n":10,"g":[0,0,0,0,0,0,1,1,1,1,0,0,0,0,1,1,1,1,3,1,2,2,0,0,0,1,4,4,3,1,2,2,2,4,0,4,4,3,3,3,2,5,4,4,4,4,4,4,4,3,5,5,5,5,6,6,6,3,3,3,6,6,6,6,6,6,9,3,3,3,6,6,6,7,7,7,9,3,3,3,8,7,7,7,9,9,9,3,3,3,8,8,7,7,9,9,9,9,3,3],"s":[4,9,1,8,6,2,5,3,0,7]},{"n":10,"g":[0,0,0,0,2,2,2,1,1,1,0,0,0,0,0,2,1,1,3,3,0,0,0,2,2,2,4,1,1,3,0,0,0,0,2,2,4,4,1,3,0,0,0,0,2,4,4,4,4,3,0,5,5,0,6,4,4,3,3,3,5,5,5,5,6,6,6,3,3,9,5,5,5,6,6,6,6,7,7,9,5,5,8,8,6,6,7,7,9,9,5,5,8,8,7,7,7,7,9,9],"s":[0,6,3,9,5,1,4,7,2,8]},{"n":10,"g":[0,0,0,0,0,0,1,1,1,1,0,2,0,0,0,3,3,3,3,1,0,2,0,3,0,0,0,3,3,1,0,2,2,3,3,3,3,3,4,4,0,2,6,5,4,4,4,4,4,4,0,2,6,5,5,5,4,4,4,4,2,2,6,6,5,5,5,5,4,4,2,6,6,6,6,7,7,5,4,4,2,6,8,6,7,7,9,9,4,4,2,8,8,7,7,9,9,9,4,4],"s":[0,9,1,4,8,5,3,6,2,7]},{"n":10,"g":[1,1,1,1,1,1,1,0,0,0,3,1,3,1,2,2,2,2,0,0,3,3,3,3,2,4,2,5,5,5,3,3,3,3,4,4,4,4,4,5,3,3,3,4,4,4,4,4,4,5,3,3,3,4,4,4,6,6,5,5,3,8,4,4,4,4,6,5,5,7,3,8,4,8,6,6,6,9,5,7,3,8,8,8,9,6,6,9,7,7,8,8,8,9,9,9,9,9,7,7],"s":[7,1,4,0,3,8,6,9,2,5]},{"n":10,"g":[2,2,0,0,0,3,3,1,1,1,2,2,2,2,0,0,3,1,3,1,2,2,2,2,0,3,3,3,3,1,2,2,2,2,3,3,1,3,1,1,4,2,2,3,3,3,1,1,1,1,4,2,4,4,6,5,1,1,1,1,4,2,4,6,6,5,5,5,7,1,4,4,4,6,8,5,7,5,7,7,4,4,6,6,8,7,7,7,7,9,6,6,6,8,8,7,7,7,9,9],"s":[2,9,1,7,0,5,3,6,4,8]},{"n":10,"g":[0,0,0,0,2,2,2,2,2,1,0,0,0,0,2,2,2,2,2,1,0,0,0,2,2,2,3,6,4,4,5,5,0,2,3,3,3,6,6,4,7,5,5,5,3,3,3,6,4,4,7,7,5,7,7,3,6,6,6,6,7,7,7,7,3,3,6,6,6,6,7,7,8,8,8,8,6,6,8,6,7,7,7,8,8,8,8,6,8,6,9,7,7,8,8,8,8,8,8,8],"s":[3,9,4,6,8,2,7,1,5,0]},{"n":10,"g":[2,0,0,0,0,0,0,1,3,3,2,0,0,0,0,1,0,1,1,3,2,2,2,0,0,1,1,1,3,3,2,2,2,2,2,1,3,3,3,3,2,2,6,5,2,1,3,4,3,3,6,2,6,5,5,5,4,4,4,4,6,6,6,6,8,8,4,4,4,4,6,6,7,6,8,8,4,4,4,4,9,9,7,6,8,8,4,4,4,4,9,9,9,9,8,8,8,8,8,4],"s":[6,8,1,9,7,4,0,2,5,3]},{"n":10,"g":[3,3,2,2,0,0,1,1,1,1,3,3,2,2,2,0,0,0,1,1,3,3,2,2,2,2,4,4,4,4,3,3,3,3,2,2,2,4,4,4,3,3,2,2,2,2,4,4,4,6,3,2,2,5,2,4,4,4,4,6,5,2,5,5,5,6,4,6,6,6,5,5,5,8,5,6,6,6,6,7,5,5,9,8,5,8,6,6,6,7,9,9,9,8,8,8,7,7,7,7],"s":[4,8,2,0,6,3,7,9,5,1]}];
+const PAL=['#e0253f','#1f6be0','#ec7f10','#13a06a','#7a4ae0','#c49412','#12a2bb','#c0359a','#ea5888','#6aae16','#c0541c'];
+let COLORS=PAL.slice();
+function hx(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function dist(a,b){const A=hx(a),B=hx(b),rm=(A[0]+B[0])/2;const d=A.map((v,i)=>v-B[i]);return Math.sqrt((2+rm/256)*d[0]**2+4*d[1]**2+(2+(255-rm)/256)*d[2]**2)}
+function assign(p){const n=p.n,nb=[...Array(n)].map(()=>new Set());
+  for(let k=0;k<n*n;k++){const r=p.g[k],x=k%n;if(x<n-1&&p.g[k+1]!==r){nb[r].add(p.g[k+1]);nb[p.g[k+1]].add(r)}if(k+n<n*n&&p.g[k+n]!==r){nb[r].add(p.g[k+n]);nb[p.g[k+n]].add(r)}}
+  const order=[...Array(n).keys()].sort((a,b)=>nb[b].size-nb[a].size),out=[],used=new Set();
+  for(const r of order){let best=null,bs=-1;for(const c of PAL){if(used.has(c))continue;let m=1e9;for(const q of nb[r])if(out[q])m=Math.min(m,dist(c,out[q]));if(m>bs){bs=m;best=c}}out[r]=best;used.add(best)}
+  return out}
+const PATS=[
+['radial-gradient(circle at 25% 25%,rgba(255,255,255,.15) 2.2px,transparent 2.6px)','12px 12px'],
+['repeating-linear-gradient(45deg,rgba(255,255,255,.01) 0 3px,transparent 3px 10px)','auto'],
+['radial-gradient(circle,transparent 3px,rgba(255,255,255,.13) 3.5px,rgba(255,255,255,.13) 4.5px,transparent 5px)','14px 14px'],
+['linear-gradient(rgba(255,255,255,.01) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.01) 2px,transparent 2px)','11px 11px'],
+['repeating-linear-gradient(-45deg,rgba(255,255,255,.01) 0 3px,transparent 3px 10px)','auto'],
+['linear-gradient(135deg,rgba(255,255,255,.12) 25%,transparent 25%),linear-gradient(225deg,rgba(255,255,255,.12) 25%,transparent 25%)','12px 12px'],
+['repeating-linear-gradient(0deg,rgba(255,255,255,.01) 0 2px,transparent 2px 8px)','auto'],
+['radial-gradient(circle at 50% 50%,rgba(255,255,255,.01) 1.6px,transparent 2px)','7px 7px'],
+['repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 8px)','auto'],
+['conic-gradient(rgba(255,255,255,.08) 25%,transparent 0 50%,rgba(255,255,255,.08) 0 75%,transparent 0)','14px 14px'],
+['radial-gradient(circle at 0 0,transparent 5px,rgba(255,255,255,.12) 5.5px,rgba(255,255,255,.12) 7px,transparent 7.5px)','12px 12px']];
+const catSVG=()=>`<svg class="cat" viewBox="0 0 64 64"><use href="#enso"/></svg>`;
+const SEED={50:{s:[1,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,1,0,1,0,0,0,0,1,1,1,1,1,0,1,0,1,0,1,1,0,0,0,0,0,1,0,1,0,1,1,1,1,0,1,1,1,0,1,1,1,0,0,0,0,1],t:8681,m:0}};
+const triSVG=`<svg class="x tri" viewBox="0 0 10 10"><path d="M5 1.6 8.9 8.3H1.1z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+const xSVG=`<svg class="x" viewBox="0 0 10 10"><path d="M2.2 2.2l5.6 5.6M7.8 2.2 2.2 7.8" stroke="var(--xc)" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+const lum=c=>{const [r,g,b]=hx(c);return .2126*r+.7152*g+.0722*b};
+const headSVG=c=>`<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="${c}" stroke="var(--line)" stroke-width="1.5"/></svg>`;
+const pawSVG=(c,cls='')=>`<svg class="${cls}" viewBox="0 0 64 64" style="color:${c}"><use href="#enso"/></svg>`;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('cq3_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('cq3_'+k,JSON.stringify(v))}catch(e){}}};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+let solvedMap=store.get('solved',{});
+let missMap=store.get('missbest',{});
+let cur=store.get('cur',0);if(cur>=P.length)cur=0;
+let st,hist,t0,timer,won,elapsed,miss=0,cells;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function load(i){
+  cur=i;store.set('cur',i);const p=P[i];const n=p.n;COLORS=assign(p);
+  let saved=store.get('state'+i,null);
+  if(SEED[i]&&!store.get('seeded'+i,false)){saved=JSON.parse(JSON.stringify(SEED[i]));store.set('seeded'+i,true);store.set('state'+i,saved)}
+  if(!saved&&i===0){try{const o=JSON.parse(localStorage.getItem('cq_state0'));if(o&&o.s.length===n*n){o.s=o.s.map((v,k)=>v===2&&p.s[Math.floor(k/n)]!==k%n?0:v);saved=o}}catch(e){}}
+  st=saved&&saved.s.length===n*n?saved.s:new Array(n*n).fill(0);elapsed=saved?saved.t:0;miss=saved&&saved.m||0;
+  hist=[];won=false;
+  $('lvlName').textContent=i+1;$('lvlSize').textContent=n+'×'+n;
+  const b=$('board');b.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  b.innerHTML=p.g.map((r,k)=>{const y=Math.floor(k/n),x=k%n;const cls=['c'];if(x<n-1&&p.g[k+1]!==r)cls.push('bR');if(y<n-1&&p.g[k+n]!==r)cls.push('bB');if(x>0&&p.g[k-1]!==r)cls.push('bL');if(y>0&&p.g[k-n]!==r)cls.push('bT');const pt=PATS[r%PATS.length];const lt=lum(COLORS[r])>105;return `<div class="${cls.join(' ')}" data-i="${k}" role="gridcell" style="--pc:#fff;--ph:rgba(0,0,0,.4);--xc:#fff;--rc:${COLORS[r]};--pt:${pt[0]};--ps:${pt[1]}"></div>`}).join('');
+  cells=b.children;fit();
+  $('heads').innerHTML=[...Array(n).keys()].map(r=>`<div class="hd" id="hd${r}">${headSVG(COLORS[r])}<span class="ck">✓</span></div>`).join('');
+  clearInterval(timer);timer=0;ptr=null;lastTap={k:-1,t:0};deadSig='';kc=-1;kcHide();disarm();
+  const c0=conflicts();if(c0.cats.length===n&&c0.bad.size===0)won=true;
+  startClock();$('time').textContent=fmt(elapsed);
+  $('prevBtn').disabled=i===0;$('nextLvl').disabled=i===P.length-1;$('lvlOk').hidden=solvedMap[i]==null;
+  render();
+  if(won)toast(`Solved · best ${fmt(solvedMap[i]??elapsed)}`,1600);
+}
+/* Snap the board so every cell is a whole number of CSS pixels: all cells render exactly equal. */
+function fit(){const w=$('wrap'),b=$('board'),n=P[cur].n;w.style.width='';const pad=parseFloat(getComputedStyle(w).paddingLeft),bw=b.offsetWidth-b.clientWidth;
+  const cs=Math.floor((w.clientWidth-2*pad-bw)/n);w.style.width=(cs*n+bw+2*pad)+'px';if(kc>=0&&kcEl.classList.contains('on'))kcShow()}
+addEventListener('resize',fit);
+/* ---------- clock: runs only while you can actually play ---------- */
+const paused=()=>document.hidden||$('helpDlg').open||$('lvlDlg').open;
+function startClock(){clearInterval(timer);timer=0;if(won||paused())return;t0=Date.now()-elapsed*1000;timer=setInterval(tick,1000)}
+function tick(){if(won||paused())return;elapsed=Math.floor((Date.now()-t0)/1000);$('time').textContent=fmt(elapsed)}
+function pauseClock(){if(!won&&timer){elapsed=Math.floor((Date.now()-t0)/1000)}clearInterval(timer);timer=0;save()}
+const save=()=>store.set('state'+cur,{s:st,t:elapsed,m:miss});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseClock();else startClock()});
+addEventListener('pagehide',()=>{if(!won&&timer)elapsed=Math.floor((Date.now()-t0)/1000);save()});
+function conflicts(){
+  const p=P[cur],n=p.n,bad=new Set(),cats=[];
+  st.forEach((v,k)=>{if(v===2)cats.push(k)});
+  for(let a=0;a<cats.length;a++)for(let b=a+1;b<cats.length;b++){
+    const i=cats[a],j=cats[b],ri=Math.floor(i/n),ci=i%n,rj=Math.floor(j/n),cj=j%n;
+    if(ri===rj||ci===cj||p.g[i]===p.g[j]||(Math.abs(ri-rj)<=1&&Math.abs(ci-cj)<=1)){bad.add(i);bad.add(j)}
+  }
+  return {bad,cats};
+}
+/* A row, column or colour with every cell crossed and no ensō can never be completed.
+   This only reads what is already on the board; it never consults the solution. */
+function deadLines(){
+  const p=P[cur],n=p.n,groups=[];
+  for(let r=0;r<n;r++)groups.push(['Row '+(r+1),[...Array(n)].map((_,c)=>r*n+c)]);
+  for(let c=0;c<n;c++)groups.push(['Column '+(c+1),[...Array(n)].map((_,r)=>r*n+c)]);
+  for(let g=0;g<n;g++)groups.push(['That colour',p.g.map((v,k)=>v===g?k:-1).filter(k=>k>=0)]);
+  return groups.filter(([,ks])=>ks.length&&ks.every(k=>st[k]===1));
+}
+function renderLives(){const el=$('lives');el.innerHTML=[0,1,2].map(k=>pawSVG('var(--acc)',k<miss?'lost':'')).join('')+(miss>3?`<b style="font-size:13px;color:var(--acc2);margin-left:3px">+${miss-3}</b>`:'');el.setAttribute('aria-label',miss+' mistake'+(miss===1?'':'s'))}
+let fx=new Map(),deadSig='',lastDead=[],deadT;
+function render(){
+  const p=P[cur],{bad,cats}=conflicts();
+  // while a double-tap may still follow, keep the previous dead-line state so a first-tap cross never triggers a false warning
+  const pendMs=lastTap.k>=0?DT-(Date.now()-lastTap.t):0;let dead;
+  if(pendMs>0){dead=lastDead;clearTimeout(deadT);deadT=setTimeout(render,pendMs+15)}else{dead=deadLines();lastDead=dead}
+  const deadSet=new Set(dead.flatMap(d=>d[1]));
+  const thr=new Set(),nn=p.n;st.forEach((v,k)=>{if(v!==3)return;const r=Math.floor(k/nn),c=k%nn;for(let j=0;j<nn*nn;j++){if(j===k)continue;const rr=Math.floor(j/nn),cc=j%nn;if(rr===r||cc===c||p.g[j]===p.g[k]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1))thr.add(j)}});
+  for(let k=0;k<cells.length;k++){const v=st[k],el=cells[k];if(el._v!==v){el._v=v;const f=fx.get(k);
+    el.innerHTML=v===1?(f==null?xSVG:f==='tap'?xSVG.replace('class="x"','class="x tap"'):xSVG.replace('class="x"',`class="x rip" style="--d:${f}s"`)):v===2?catSVG(COLORS[p.g[k]]):v===3?triSVG:'';
+    el.setAttribute('aria-label',`row ${Math.floor(k/p.n)+1} column ${k%p.n+1}: `+(v===2?'ensō':v===1?'cross':v===3?'trial mark':'empty'))}
+    el.classList.toggle('bad',bad.has(k));el.classList.toggle('dead',deadSet.has(k));el.classList.toggle('thr',thr.has(k)&&st[k]!==3);el.classList.toggle('trc',st[k]===3)}
+  $('clearT').disabled=won||!st.includes(3);
+  fx.clear();
+  const sig=dead.map(d=>d[1][0]+d[0]).join();if(sig&&sig!==deadSig){const nd=dead.find(d=>!deadSig.includes(d[1][0]+d[0]))||dead[0];toast(nd[0]+' has no room left',1400);buzz([20,40,20])}deadSig=sig;
+  const doneRegs=new Set(cats.filter(k=>!bad.has(k)).map(k=>p.g[k]));
+  for(let r=0;r<p.n;r++)$('hd'+r).classList.toggle('done',doneRegs.has(r));
+  $('undo').disabled=!hist.length||won;
+  renderLives();
+  save();
+  if(!won&&cats.length===p.n&&bad.size===0)win();
+}
+function win(){
+  won=true;tick();clearInterval(timer);timer=0;ptr=null;holdOff();kcHide();
+  const prev=solvedMap[cur];solvedMap[cur]=Math.min(prev??1e9,elapsed);store.set('solved',solvedMap);
+  missMap[cur]=Math.min(missMap[cur]??99,miss);store.set('missbest',missMap);
+  save();$('lvlOk').hidden=false;
+  const stars=miss===0?3:miss<=2?2:1;
+  $('stars').innerHTML=[0,1,2].map(k=>pawSVG(k<stars?'var(--acc)':'var(--card2)')).join('');
+  $('winTitle').textContent=['Solved','Steady','Balanced','Perfect harmony'][stars];
+  $('winSub').textContent=`Level ${cur+1} · ${P[cur].n}×${P[cur].n}`+(prev==null||elapsed<prev?' · new best':'');
+  const tot=Object.keys(solvedMap).length,clean=Object.values(missMap).filter(m=>m===0).length;
+  $('winTot').textContent=`${tot} of ${P.length} solved · ${clean} flawless`;
+  $('wTime').textContent=fmt(elapsed);$('wBest').textContent=fmt(solvedMap[cur]);$('wMiss').textContent=miss;
+  const nx=nextUnsolved();$('nextBtn').textContent=nx>=0?`Level ${nx+1} →`:'Next level';
+  buzz([30,40,60]);
+  [...cells].forEach((c,k)=>{if(st[k]===2)setTimeout(()=>{c.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:300})},Math.floor(k/P[cur].n)*70)});
+  setTimeout(()=>{if(!won||$('winDlg').open)return;$('winDlg').showModal();confetti()},700);
+}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const d=$('winDlg');const cols=['#f4b6c2','#f7d1d8','#ffffff','#e98fa3'];for(let k=0;k<22;k++){const s=document.createElement('div');s.className='conf';s.innerHTML=`<svg viewBox="0 0 20 20"><path d="M10 1C14 5 15 11 10 19 5 11 6 5 10 1z" fill="${cols[k%cols.length]}" stroke="rgba(0,0,0,.15)"/></svg>`;s.style.left=(Math.random()*95)+'%';s.style.animationDelay=(Math.random()*.6)+'s';d.appendChild(s);setTimeout(()=>s.remove(),2500)}}
+let autoX=store.get('auto',true);
+function setAuto(){$('auto').classList.toggle('on',autoX);$('auto').setAttribute('aria-pressed',autoX)}
+setAuto();
+let toastT;function toast(m,ms=900){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+/* setCell: the single place a move is committed. Pushes one undo step unless batch. */
+function setCell(k,v,batch){
+  if(st[k]===v)return;
+  if(v===2){const p=P[cur],n=p.n;if(p.s[Math.floor(k/n)]!==k%n){
+    miss++;buzz(120);const el=cells[k];el.classList.remove('no');void el.offsetWidth;el.classList.add('no');setTimeout(()=>el.classList.remove('no'),650);
+    toast(['Not there','Nope','Try again','Not this one'][miss%4]);
+    if(st[k]!==1){if(!batch)hist.push(st.slice());st[k]=1}return}}
+  if(!batch)hist.push(st.slice());
+  st[k]=v;
+  if(v===2){buzz(15);if(autoX){const p=P[cur],n=p.n,r=Math.floor(k/n),c=k%n;
+    for(let j=0;j<n*n;j++){if(j===k||st[j])continue;const rr=Math.floor(j/n),cc=j%n;if(rr===r||cc===c||p.g[j]===p.g[k]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1)){st[j]=1;fx.set(j,(Math.max(Math.abs(rr-r),Math.abs(cc-c))*.03).toFixed(2))}}}}
+}
+/* ---------- board input ----------
+   Tap empty/cross acts on finger-down (no waiting); tap on an ensō clears on finger-up (so a drag
+   that starts on an ensō never deletes it). Double-tap (<DT ms, same cell or within ~half a cell of
+   the first tap) or press-and-hold places an ensō. Moving more than SLOP px into another cell turns
+   the gesture into a paint stroke; the whole stroke is one undo step. */
+const DT=350,HOLD=480,SLOP=8;
+let ptr=null,lastTap={k:-1,t:0};
+const board=$('board');
+function geo(){const r=board.getBoundingClientRect(),bw=board.clientLeft,n=P[cur].n;return {x:r.left+bw,y:r.top+bw,cs:board.clientWidth/n,n}}
+function cellXY(x,y,clamp){const g=geo();let c=Math.floor((x-g.x)/g.cs),r=Math.floor((y-g.y)/g.cs);
+  if(clamp){c=Math.max(0,Math.min(g.n-1,c));r=Math.max(0,Math.min(g.n-1,r))}else if(c<0||r<0||c>=g.n||r>=g.n)return null;return r*g.n+c}
+function placeOverlay(el,k,inset){const n=P[cur].n,cs=board.clientWidth/n,o=board.offsetTop+board.clientTop,l=board.offsetLeft+board.clientLeft;
+  el.style.left=(l+(k%n)*cs+inset)+'px';el.style.top=(o+Math.floor(k/n)*cs+inset)+'px';el.style.width=el.style.height=(cs-2*inset)+'px'}
+const hold=$('hold');
+function holdOn(k){placeOverlay(hold,k,3);hold.classList.remove('on');void hold.offsetWidth;hold.classList.add('on')}
+function holdOff(){hold.classList.remove('on')}
+function tapAt(k){ // single tap on empty/cross: act now
+  setCell(k,st[k]===0?1:0);fx.set(k,'tap');lastTap={k,t:Date.now(),h:hist.length,x:ptr.x,y:ptr.y}}
+function ensoToggle(k){ // second tap of a double-tap / hold: undo the first tap, then toggle ensō
+  if(lastTap.k===k&&hist.length===lastTap.h)st=hist.pop();
+  lastTap={k:-1,t:0};if(st[k]===2)setCell(k,0);else setCell(k,2)}
+board.addEventListener('pointerdown',e=>{
+  if(ptr||!e.isPrimary||e.button>0)return;
+  if(won){toast('Solved · Restart to play again',1300);return}
+  let k=cellXY(e.clientX,e.clientY);if(k==null)return;
+  kcHide();board.setPointerCapture(e.pointerId);
+  const now=Date.now(),g=geo();
+  if(lastTap.k>=0&&now-lastTap.t<DT&&(lastTap.k===k||Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<g.cs*.5)){
+    ptr={id:e.pointerId,done:true};ensoToggle(lastTap.k);render();return}
+  ptr={id:e.pointerId,k,x:e.clientX,y:e.clientY,pre:st[k],paint:st[k]===1?0:1,drag:false,done:false,acted:false,last:k,visited:new Set([k])};
+  if(st[k]!==2){tapAt(k);ptr.acted=true;render()}
+  holdOn(k);
+  ptr.hold=setTimeout(()=>{if(!ptr||ptr.drag||ptr.done)return;ptr.done=true;holdOff();
+    if(ptr.pre===2){if(st[k]!==2)ensoToggle(k);buzz(10)}else{lastTap.k=k;ensoToggle(k)}
+    render()},HOLD);
+});
+board.addEventListener('pointermove',e=>{
+  if(!ptr||e.pointerId!==ptr.id||ptr.done)return;
+  if(!ptr.drag){
+    if(Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y)<SLOP)return;
+    const k0=cellXY(e.clientX,e.clientY,true);if(k0===ptr.k)return;
+    ptr.drag=true;clearTimeout(ptr.hold);holdOff();lastTap={k:-1,t:0};
+    if(!ptr.acted)hist.push(st.slice()); // the tap already pushed the pre-stroke snapshot
+  }
+  const k=cellXY(e.clientX,e.clientY,true);if(k===ptr.last)return;
+  const n=P[cur].n,r0=Math.floor(ptr.last/n),c0=ptr.last%n,r1=Math.floor(k/n),c1=k%n,steps=Math.max(Math.abs(r1-r0),Math.abs(c1-c0));
+  for(let s=1;s<=steps;s++){const j=Math.round(r0+(r1-r0)*s/steps)*n+Math.round(c0+(c1-c0)*s/steps); // fill skipped cells on fast swipes
+    if(ptr.visited.has(j))continue;ptr.visited.add(j);if(st[j]!==2&&st[j]!==3)st[j]=ptr.paint}
+  ptr.last=k;render();
+});
+function endPtr(e,cancel){
+  if(!ptr||e.pointerId!==ptr.id)return;clearTimeout(ptr.hold);holdOff();
+  if(!cancel&&!ptr.drag&&!ptr.done&&!ptr.acted&&st[ptr.k]===2){setCell(ptr.k,0);lastTap={k:ptr.k,t:Date.now(),h:hist.length,x:ptr.x,y:ptr.y};render()}
+  ptr=null}
+board.addEventListener('pointerup',e=>endPtr(e));
+board.addEventListener('pointercancel',e=>endPtr(e,true));
+board.addEventListener('dblclick',e=>e.preventDefault());board.addEventListener('contextmenu',e=>{e.preventDefault();if(won)return;const k=cellXY(e.clientX,e.clientY);if(k==null||st[k]===2)return;
+  hist.push(st.slice());st[k]=st[k]===3?0:3;lastTap={k:-1,t:0};buzz(8);render()});
+/* ---------- keyboard ---------- */
+let kc=-1;const kcEl=$('kc');
+function kcShow(){placeOverlay(kcEl,kc,1);kcEl.classList.add('on')}
+function kcHide(){kcEl.classList.remove('on')}
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
+  const n=P[cur].n,key=e.key;
+  if((key==='z'||key==='Z')&&!e.altKey){e.preventDefault();doUndo();return}
+  if(key==='['){go(cur-1);return}if(key===']'){go(cur+1);return}
+  const mv={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[key];
+  if(mv!=null){e.preventDefault();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();if(kc<0)kc=0;else{const r=Math.floor(kc/n),c=kc%n;
+    if(key==='ArrowLeft'&&c>0||key==='ArrowRight'&&c<n-1||key==='ArrowUp'&&r>0||key==='ArrowDown'&&r<n-1)kc+=mv}kcShow();return}
+  if(kc<0||won||e.target.closest&&e.target.closest('button,dialog')&&(key===' '||key==='Enter'))return;
+  if(key===' '||key==='x'||key==='X'){e.preventDefault();setCell(kc,st[kc]===0?1:0);render()}
+  else if(key==='Enter'||key==='o'||key==='O'){e.preventDefault();setCell(kc,st[kc]===2?0:2);render()}
+  else if((key==='t'||key==='T')&&st[kc]!==2){e.preventDefault();hist.push(st.slice());st[kc]=st[kc]===3?0:3;render()}
+  else if(key==='Backspace'||key==='Delete'){e.preventDefault();setCell(kc,0);render()}
+  else return;
+  kcShow();
+});
+/* ---------- tools ---------- */
+function doUndo(){if(won||!hist.length)return;st=hist.pop();lastTap={k:-1,t:0};render()}
+$('undo').onclick=doUndo;
+$('clearT').onclick=()=>{if(won||!st.includes(3))return;hist.push(st.slice());st=st.map(v=>v===3?0:v);render();toast('Trial marks cleared · Undo to restore')};
+$('clearX').onclick=()=>{if(won||!st.some(v=>v===1))return;hist.push(st.slice());st=st.map(v=>v===1?0:v);render();toast('Crosses cleared · Undo to restore')};
+let armT;function disarm(){clearTimeout(armT);$('reset').classList.remove('arm');$('rsTxt').textContent='Restart'}
+$('reset').onclick=()=>{
+  if(!st.some(v=>v)&&!miss)return;
+  if(!$('reset').classList.contains('arm')){$('reset').classList.add('arm');$('rsTxt').textContent='Sure?';armT=setTimeout(disarm,2500);return}
+  disarm();hist.push(st.slice());st=st.map(()=>0);miss=0;won=false;elapsed=0;$('time').textContent='0:00';startClock();render();toast('Fresh start')};
+$('auto').onclick=()=>{autoX=!autoX;store.set('auto',autoX);setAuto();
+  if(!autoX||won){toast(autoX?'Auto ✕ on':'Auto ✕ off');return}
+  // turning it back on: re-mark around every ensō already on the board (empty cells only; trial marks are kept)
+  const p=P[cur],n=p.n,snap=st.slice();let added=0;
+  st.forEach((v,k)=>{if(v!==2)return;const r=Math.floor(k/n),c=k%n;
+    for(let j=0;j<n*n;j++){if(st[j])continue;const rr=Math.floor(j/n),cc=j%n;
+      if(rr===r||cc===c||p.g[j]===p.g[k]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1)){st[j]=1;added++;fx.set(j,(Math.max(Math.abs(rr-r),Math.abs(cc-c))*.03).toFixed(2))}}});
+  if(added){hist.push(snap);render();toast(`Auto ✕ on · ${added} cell${added>1?'s':''} marked`)}else toast('Auto ✕ on')};
+/* ---------- levels ---------- */
+const nextUnsolved=()=>{const a=P.findIndex((p,i)=>i>cur&&solvedMap[i]==null);return a>=0?a:P.findIndex((p,i)=>i!==cur&&solvedMap[i]==null)};
+function go(i){if(i<0||i>=P.length||i===cur)return;pauseClock();load(i)}
+$('prevBtn').onclick=()=>go(cur-1);$('nextLvl').onclick=()=>go(cur+1);
+function lvlList(){
+  const sizes=[...new Set(P.map(p=>p.n))].sort((a,b)=>a-b);const total=Object.keys(solvedMap).length;
+  $('lvlSum').textContent=`${total} of ${P.length} solved. Every level has exactly one solution.`;
+  $('lvlList').innerHTML=sizes.map(n=>{const idx=P.map((p,i)=>p.n===n?i:-1).filter(i=>i>=0);const done=idx.filter(i=>solvedMap[i]!=null).length;
+    return `<div class="sec">${n}×${n}<small>${done} / ${idx.length}</small></div><div class="prog"><i style="width:${done/idx.length*100}%"></i></div><div class="grid">${idx.map(i=>{const sv=store.get('state'+i,null);const ip=solvedMap[i]==null&&sv&&sv.s.some(v=>v);return `<button data-l="${i}" class="${solvedMap[i]!=null?'solved':''} ${ip?'prog1':''} ${i===cur?'cur':''}" aria-label="Level ${i+1}${solvedMap[i]!=null?', solved in '+fmt(solvedMap[i]):ip?', in progress':''}">${i+1}</button>`}).join('')}</div>`}).join('');
+}
+const openLvl=()=>{pauseClock();lvlList();$('lvlDlg').showModal();const c=$('lvlList').querySelector('.cur');c&&c.scrollIntoView({block:'center'})};
+$('lvlBtn').onclick=openLvl;$('lvlBtn2').onclick=openLvl;
+$('closeLvl').onclick=()=>$('lvlDlg').close();
+$('lvlList').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('lvlDlg').close();go(+b.dataset.l)};
+$('nextBtn').onclick=()=>{$('winDlg').close();const nx=nextUnsolved();go(nx>=0?nx:(cur+1)%P.length)};
+$('stayBtn').onclick=()=>$('winDlg').close();
+$('helpBtn').onclick=()=>{pauseClock();$('helpDlg').showModal()};$('closeHelp').onclick=$('gotIt').onclick=()=>{$('helpDlg').close();store.set('seenHelp',true)};
+for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{startClock();if(d.id==='helpDlg')store.set('seenHelp',true)})}
+load(cur);
+if(!store.get('seenHelp',false)&&!Object.keys(solvedMap).length){pauseClock();$('helpDlg').showModal()}
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
