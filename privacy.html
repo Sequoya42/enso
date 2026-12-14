@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ensō · Privacy</title>
+<style>
+body{margin:0;background:#f3efe6;color:#1f1c18;font:16px/1.55 "Zen Maru Gothic",ui-rounded,system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:28px;margin:0 0 4px}h1 span{color:#c8402a}
+h2{font-size:18px;margin:26px 0 6px}
+p,li{color:#3a352f}a{color:#c8402a}
+</style>
+</head>
+<body><main>
+<h1>Ens<span>ō</span> privacy</h1>
+<p>Ensō is a puzzle game that runs entirely in your browser. There is no server and no account.</p>
+<h2>On your device</h2>
+<p>Your progress (board states, best times, settings) is stored in your browser's local storage. Nothing leaves your device unless you turn on sync.</p>
+<h2>Optional Google Drive sync</h2>
+<ul>
+<li>If you choose "Sign in with Google", Ensō asks for two permissions: access to its own hidden app-data folder in your Google Drive (<code>drive.appdata</code>), and your email address, shown in the sync sheet so you know which account is connected.</li>
+<li>Ensō stores one file, <code>enso-progress.json</code>, in that hidden folder. It contains only your game progress and settings. Ensō cannot see any other file in your Drive.</li>
+<li>Data goes directly between your browser and Google. The developer never receives it, and nothing is sold or shared.</li>
+<li>Sign out at any time from the cloud button. To delete the synced file, remove Ensō under "Manage apps" in Google Drive settings, or revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+<h2>Fonts</h2>
+<p>The page loads the Zen Maru Gothic font from Google Fonts.</p>
+<p><a href="./">Back to the game</a></p>
+</main></body>
+</html>
