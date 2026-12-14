@@ -466,7 +466,7 @@ for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e
 /* ---------- optional Google Drive sync (appDataFolder, one file) ---------- */
 function markDirty(){store.set('gdirty',true);Sync.gen++;Sync.paint()}
 const Sync=(()=>{
-  const CLIENT_ID='',SCOPE='https://www.googleapis.com/auth/drive.appdata email',FILE='enso-progress.json',API='https://www.googleapis.com';
+  const CLIENT_ID='583069852389-ilahqj116d96u6491fmk36ranpj3iqt9.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.appdata email',FILE='enso-progress.json',API='https://www.googleapis.com';
   const S={gen:0,state:'off'};let busy=false,again=false,soonT,gisP,tc,first=true;
   const acct=()=>store.get('gsync',null);
   const online=()=>navigator.onLine!==false;
