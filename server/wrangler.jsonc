@@ -1,0 +1,8 @@
+{
+  "name": "enso-board",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "observability": {"enabled": true},
+  "d1_databases": [{"binding": "DB", "database_name": "enso-board", "database_id": "11ef0d4f-60c0-4dda-82a2-bbfa96c6cc78"}],
+  "ratelimits": [{"name": "RL", "namespace_id": "4107", "simple": {"limit": 30, "period": 60}}]
+}

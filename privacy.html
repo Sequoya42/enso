@@ -14,15 +14,21 @@ p,li{color:#3a352f}a{color:#c8402a}
 </head>
 <body><main>
 <h1>Ens<span>ō</span> privacy</h1>
-<p>Ensō is a puzzle game that runs entirely in your browser. There is no server and no account.</p>
+<p>Ensō is a puzzle game that runs entirely in your browser. There is no account. The only server is the one behind the optional leaderboard.</p>
 <h2>On your device</h2>
-<p>Your progress (board states, best times, settings) is stored in your browser's local storage. Nothing leaves your device unless you turn on sync.</p>
+<p>Your progress (board states, best times, settings) is stored in your browser's local storage. Nothing leaves your device unless you turn on sync or join the leaderboard.</p>
 <h2>Optional Google Drive sync</h2>
 <ul>
 <li>If you choose "Sign in with Google", Ensō asks for two permissions: access to its own hidden app-data folder in your Google Drive (<code>drive.appdata</code>), and your email address, shown in the sync sheet so you know which account is connected.</li>
 <li>Ensō stores one file, <code>enso-progress.json</code>, in that hidden folder. It contains only your game progress and settings. Ensō cannot see any other file in your Drive.</li>
-<li>Data goes directly between your browser and Google. The developer never receives it, and nothing is sold or shared.</li>
+<li>Data goes directly between your browser and Google. The developer never receives it, and nothing is sold or shared. If you joined the leaderboard, the file also holds your leaderboard name and key, so your other devices play as the same person.</li>
 <li>Sign out at any time from the cloud button. To delete the synced file, remove Ensō under "Manage apps" in Google Drive settings, or revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+<h2>Optional leaderboard</h2>
+<ul>
+<li>If you join, the name you type and your best time on each level are stored in a database on Cloudflare and shown to anyone who opens the game. Your email and Google account are never sent to it.</li>
+<li>Opening the leaderboard, or finishing a level, loads the list from that server, even if you have not joined. Like any web server, it sees your IP address; it is used to limit abuse and is not put in the leaderboard database.</li>
+<li>"Leave" in the leaderboard deletes your name and times from it.</li>
 </ul>
 <h2>Fonts</h2>
 <p>The page loads the Zen Maru Gothic font from Google Fonts.</p>

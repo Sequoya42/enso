@@ -150,6 +150,19 @@ dialog h2{margin:0;font-size:28px;line-height:1.1}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 #winDlg{text-align:center;overflow:hidden}
 #winDlg .row{gap:6px;flex-wrap:nowrap}#winDlg .row .btn{padding:0 14px;white-space:nowrap}
+#winLb{display:block;width:100%;margin-top:12px;text-align:left}#winLb[hidden]{display:none}
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lb li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;background:var(--card2);font-size:15px}
+.lb li.me{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.lb i{font-style:normal;color:var(--soft);min-width:20px;font-variant-numeric:tabular-nums}
+.lb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb b{font-variant-numeric:tabular-nums}.lb small{color:var(--soft);font-weight:400}
+#winLb .lb li{padding:4px 12px;font-size:14px}#winLb .more{display:block;text-align:center;color:var(--soft);font-size:13px;margin-top:6px;text-decoration:underline}
+.tabs{display:flex;gap:4px;background:var(--card2);border-radius:999px;padding:4px;margin:8px 0 14px}
+.tabs button{flex:1;min-height:40px;border-radius:999px;font-weight:600;font-size:14px;color:var(--soft);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink)}
+#lbForm{display:flex;gap:8px;margin:12px 0 4px}#lbForm input{flex:1;min-width:0;min-height:48px;border:2px solid var(--card2);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 16px}
+#lbForm input:focus{outline:none;border-color:var(--acc)}
+.lnk{color:var(--ink);text-decoration:underline;font-weight:600;padding:8px 4px}
 #tip{margin:0;font-size:13px;line-height:1.35;color:var(--soft);text-align:center;padding:0 6px}#tip b{color:var(--ink)}
 .stars{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}
 .stars svg{width:46px;height:46px;animation:pop .45s cubic-bezier(.3,1.6,.5,1) backwards}
@@ -170,8 +183,8 @@ dialog h2{margin:0;font-size:28px;line-height:1.1}
 .conf{position:absolute;top:-20px;width:18px;height:18px;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(420px) rotate(260deg);opacity:0}}
 </style>
-<dialog id="lvlDlg" aria-label="Levels"><div class="dh"><h2>Levels</h2><button class="ib" id="closeLvl" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="sub" id="lvlSum"></p><div id="lvlList"></div></dialog>
-<dialog id="winDlg" aria-label="Solved"><div class="stars" id="stars"></div><h2 id="winTitle">Perfect harmony</h2><p class="sub" id="winSub"></p><p class="sub" id="winTot" style="font-size:13px;margin-top:2px"></p><div class="wstats"><div>Time<b id="wTime"></b></div><div>Best<b id="wBest"></b></div><div>Mistakes<b id="wMiss"></b></div></div><div class="row"><button class="btn" id="stayBtn">Stay</button><button class="btn" id="randBtn">Random</button><button class="btn pri" id="nextBtn" autofocus>Next level</button></div></dialog>
+<dialog id="lvlDlg" aria-label="Levels"><div class="dh"><h2>Levels</h2><button class="ib" id="closeLvl" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs" role="tablist"><button role="tab" data-t="levels">Levels</button><button role="tab" data-t="level" id="lbTab"></button><button role="tab" data-t="top">Overall</button></div><div id="lvlPane"><p class="sub" id="lvlSum"></p><div id="lvlList"></div></div><div id="lbPane" hidden><div id="lbList" aria-live="polite"></div><div id="lbMe"></div></div></dialog>
+<dialog id="winDlg" aria-label="Solved"><div class="stars" id="stars"></div><h2 id="winTitle">Perfect harmony</h2><p class="sub" id="winSub"></p><p class="sub" id="winTot" style="font-size:13px;margin-top:2px"></p><div class="wstats"><div>Time<b id="wTime"></b></div><div>Best<b id="wBest"></b></div><div>Mistakes<b id="wMiss"></b></div></div><button id="winLb" hidden></button><div class="row"><button class="btn" id="stayBtn">Stay</button><button class="btn" id="randBtn">Random</button><button class="btn pri" id="nextBtn" autofocus>Next level</button></div></dialog>
 <dialog id="helpDlg" aria-label="How to play"><div class="dh"><h2>How to play</h2><button class="ib" id="closeHelp" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <p class="sub">Place exactly one ensō in every row, every column and every colour.</p>
 <ul class="rules">
@@ -182,7 +195,8 @@ dialog h2{margin:0;font-size:28px;line-height:1.1}
 <p class="sub" style="margin-top:14px"><b style="color:var(--ink)">Tap</b> a cell to cross it out, tap again to clear. <b style="color:var(--ink)">Double-tap</b> to place an ensō, double-tap it again to clear. <b style="color:var(--ink)">Drag</b> to cross out many cells<span class="kbd"> (Z undoes the whole stroke)</span>. A wrong ensō fades away and costs a life. A row, column or colour you've crossed out completely turns red. <span><b style="color:var(--ink)">Right-click</b> drops a △ trial mark: every cell it would rule out dims, so you can test an idea. Clear △ removes them all.</span></p>
 <p class="sub" style="margin-top:8px">On a phone, turn on △ mode to place trial marks with a tap.</p>
 <p class="sub kbd" style="margin-top:8px;font-size:13px">Keyboard: arrows move · Space ✕ · Enter ensō · Backspace clear · Z undo · [ ] level</p>
-<p class="sub" id="syncHelp" style="margin-top:8px;font-size:13px" hidden>Optional: tap the cloud to sync progress between devices through your own Google Drive. Without it, everything stays on this device.</p>
+<p class="sub" id="syncHelp" style="margin-top:8px;font-size:13px" hidden>Optional: tap the cloud to sync progress between devices through your own Google Drive. Without it, progress stays on this device.</p>
+<p class="sub" style="margin-top:8px;font-size:13px">Optional: join the leaderboard from the Levels sheet to compare times with friends.</p>
 <div class="row"><button class="btn pri" id="gotIt" autofocus>Let's play</button></div></dialog>
 
 <dialog id="lookDlg" aria-label="Look"><div class="dh"><h2>Look</h2><button class="ib" id="closeLook" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="sub">Colours for the board. Touching regions always get the most different colours.</p><div class="pals" id="palList"></div></dialog>
@@ -316,7 +330,7 @@ function win(){
   won=true;tick();clearInterval(timer);timer=0;ptr=null;kcHide();
   const prev=solvedMap[cur];solvedMap[cur]=Math.min(prev??1e9,elapsed);store.set('solved',solvedMap);
   missMap[cur]=Math.min(missMap[cur]??99,miss);store.set('missbest',missMap);
-  save();markDirty();Sync.soon(500);$('lvlOk').hidden=false;
+  save();markDirty();Sync.soon(500);Board.won(cur);$('lvlOk').hidden=false;
   const stars=miss===0?3:miss<=2?2:1;
   $('stars').innerHTML=[0,1,2].map(k=>pawSVG(k<stars?'var(--acc)':'var(--card2)')).join('');
   $('winTitle').textContent=['Solved','Steady','Balanced','Perfect harmony'][stars];
@@ -450,7 +464,7 @@ function lvlList(){
   $('lvlList').innerHTML=['T',...sizes].map(n=>{const idx=n==='T'?ORD.slice(0,P.length-T0):P.map((p,i)=>i<T0&&p.n===n?i:-1).filter(i=>i>=0);const done=idx.filter(i=>solvedMap[i]!=null).length;
     return `<div class="sec">${n==='T'?'Tutorial':n+'×'+n}<small>${done} / ${idx.length}</small></div><div class="prog"><i style="width:${done/idx.length*100}%"></i></div><div class="grid">${idx.map(i=>{const sv=store.get('state'+i,null);const ip=solvedMap[i]==null&&sv&&sv.s.some(v=>v);return `<button data-l="${i}" class="${solvedMap[i]!=null?'solved':''} ${ip?'prog1':''} ${i===cur?'cur':''}" aria-label="${lbl(i)}${solvedMap[i]!=null?', solved in '+fmt(solvedMap[i]):ip?', in progress':''}">${isT(i)?'T'+(i-T0+1):i+1}</button>`}).join('')}</div>`}).join('');
 }
-const openLvl=()=>{pauseClock();lvlList();$('lvlDlg').showModal();const c=$('lvlList').querySelector('.cur');c&&c.scrollIntoView({block:'center'})};
+const openLvl=()=>{pauseClock();lvlList();Board.tab('levels');$('lvlDlg').showModal();const c=$('lvlList').querySelector('.cur');c&&c.scrollIntoView({block:'center'})};
 $('lvlBtn').onclick=openLvl;
 /* ---------- look ---------- */
 const MINI={g:[0,0,1,1,2,0,1,3,2,4,4,3,2,5,5,3],e:6,x:[0,13]};
@@ -471,6 +485,72 @@ $('helpBtn').onclick=()=>{pauseClock();$('helpDlg').showModal()};$('closeHelp').
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{startClock();if(d.id==='helpDlg')store.set('seenHelp',true)})}
 /* ---------- optional Google Drive sync (appDataFolder, one file) ---------- */
 function markDirty(){store.set('gdirty',true);Sync.gen++;Sync.paint()}
+/* ---------- leaderboard ----------
+   Opt-in. cq3_lb = {id,key,name,u} (or {u} after leaving), synced with the progress file, newest u wins.
+   cq3_lbsent = best times the server already has; anything better in solvedMap gets sent on the next flush. */
+const Board=(()=>{
+  const API='https://enso-board.dasequoya.workers.dev';
+  const me=()=>{const l=store.get('lb',null);return l&&l.id?l:null};
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  let view='levels',req=0,wreq=0,flying=null,editing=false;
+  async function api(path,method='GET',body){
+    const c=new AbortController(),to=setTimeout(()=>c.abort(),10e3);
+    try{const r=await fetch(API+path,{method,signal:c.signal,...(body&&{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}})});
+      const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d}
+    finally{clearTimeout(to)}}
+  const auth=l=>({id:l.id,key:l.key});
+  const setMe=l=>{store.set('lb',l);store.set('lbsent',{});markDirty();Sync.soon(500)};
+  async function send(){
+    const l=me();if(!l)return;const sent=store.get('lbsent',{}),d={};
+    for(const k in solvedMap)if(!isT(+k)&&!(sent[k]<=solvedMap[k]))d[k]=solvedMap[k];
+    if(!Object.keys(d).length)return;
+    try{await api('/scores','POST',{...auth(l),scores:d});if(me()?.id===l.id)store.set('lbsent',{...store.get('lbsent',{}),...d})}
+    catch(e){if(e.status===403&&me()?.id===l.id){setMe({u:Date.now()});foot()}throw e}}
+  const flush=()=>flying=(flying||Promise.resolve()).then(send).catch(()=>{});
+  const row=(r,i,val)=>`<li class="${me()?.name===r.name?'me':''}"><i>${i+1}</i><span>${esc(r.name)}</span>${val(r)}</li>`;
+  const tVal=r=>`<b>${fmt(r.time)}</b>`,sVal=r=>`<small>avg ${fmt(r.avg)}</small><b>${r.solved} solved</b>`;
+  async function won(i){
+    const el=$('winLb'),q=++wreq;el.hidden=true;if(isT(i))return;
+    await flush();let rows;try{rows=await api('/level/'+i)}catch(e){return}
+    if(q!==wreq||cur!==i)return;
+    const at=rows.findIndex(r=>r.name===me()?.name),show=rows.map((r,k)=>[r,k]).filter(([,k])=>at<4?k<4:k<3||k===at);
+    el.innerHTML=`<ol class="lb">${show.map(([r,k])=>row(r,k,tVal)).join('')}</ol><span class="more">${me()?'Leaderboard':'Join the leaderboard'}</span>`;el.hidden=false}
+  async function list(){
+    const q=++req,el=$('lbList'),top=view==='top',i=cur;
+    if(!top&&isT(i)){el.innerHTML='<p class="sub">Tutorial levels have no leaderboard.</p>';return}
+    el.innerHTML='<p class="sub">Loading…</p>';await flush();
+    let h;try{const rows=await api(top?'/top':'/level/'+i);
+      h=rows.length?`<ol class="lb">${rows.map((r,k)=>row(r,k,top?sVal:tVal)).join('')}</ol>`:`<p class="sub">${top?'Nobody here yet.':'Nobody has posted a time here yet.'}</p>`}
+    catch(e){h="<p class=\"sub\">Couldn't reach the leaderboard.</p>"}
+    if(q===req)el.innerHTML=h}
+  function foot(){
+    const l=me(),el=$('lbMe');
+    if(l&&!editing){el.innerHTML=`<p class="sub" style="margin-top:12px;text-align:center;font-size:14px">Playing as <b style="color:var(--ink)">${esc(l.name)}</b><br><button class="lnk" id="lbEdit">Change name</button> · <button class="lnk" id="lbLeave">Leave</button></p>`;
+      $('lbEdit').onclick=()=>{editing=true;foot();$('lbName').focus()};
+      $('lbLeave').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete my times?';return}
+        b.disabled=true;Promise.resolve(flying).then(()=>api('/me','DELETE',auth(l))).then(()=>{setMe({u:Date.now()});foot();list()},()=>{b.disabled=false;b.textContent="Didn't work, retry"})};return}
+    el.innerHTML=`<form id="lbForm"><input id="lbName" maxlength="16" required placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${l?esc(l.name):''}"><button class="btn pri">${l?'Save':'Join'}</button></form><p class="sub" id="lbMsg" role="status" style="font-size:13px">${l?'':'Your name and best times will be visible to anyone with the game.'}</p>`;
+    $('lbForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),name=$('lbName').value;b.disabled=true;
+      const a=l?auth(l):store.get('lbnew',null)||{id:crypto.randomUUID(),key:crypto.randomUUID()};if(!l)store.set('lbnew',a); // kept until confirmed, so a lost reply can't strand the name
+      try{const r=await api('/me','PUT',{...a,name});const n={...a,name:r.name,u:Date.now()};
+        if(l){store.set('lb',n);markDirty();Sync.soon(500)}else{setMe(n);store.set('lbnew',null)}
+        editing=false;foot();list()}
+      catch(x){b.disabled=false;$('lbMsg').textContent=x.status===409?'That name is taken.':x.status===400?'Pick a name of 1 to 16 characters.':"Couldn't reach the leaderboard."}}}
+  function tab(t){view=t;editing=false;
+    $('lbTab').textContent=isT(cur)?'This level':lbl(cur);
+    for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
+    $('lvlPane').hidden=t!=='levels';$('lbPane').hidden=t==='levels';
+    if(t!=='levels'){foot();list()}}
+  function adopt(r){const l=store.get('lb',null);
+    if(r&&JSON.stringify(r)!==JSON.stringify(l)){
+      if(l&&l.id&&r.id&&l.id!==r.id)api('/me','DELETE',auth(l)).catch(()=>{}); // joined separately on two devices: keep one
+      if(!l||l.id!==r.id)store.set('lbsent',{});store.set('lb',r)}
+    flush()}
+  function init(){
+    document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+    $('winLb').onclick=()=>{$('winDlg').close();openLvl();tab('level')};
+    addEventListener('online',flush);flush()}
+  return {won,tab,adopt,init}})();
 const Sync=(()=>{
   const CLIENT_ID='583069852389-ilahqj116d96u6491fmk36ranpj3iqt9.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.appdata email',FILE='enso-progress.json',API='https://www.googleapis.com';
   const S={gen:0,state:'off'};let busy=false,again=false,soonT,gisP,tc,first=true;
@@ -483,16 +563,18 @@ const Sync=(()=>{
     for(const k of new Set([...Object.keys(a.missbest||{}),...Object.keys(b.missbest||{})]))o.missbest[k]=Math.min(a.missbest?.[k]??99,b.missbest?.[k]??99);
     for(const k of new Set([...Object.keys(a.levels||{}),...Object.keys(b.levels||{})])){const x=a.levels?.[k],y=b.levels?.[k];o.levels[k]=!y||x&&(x.u||0)>=(y.u||0)?x:y}
     const x=a.settings,y=b.settings;o.settings=!y||x&&(x.u||0)>=(y.u||0)?x:y;
+    const q=a.lb,w=b.lb;o.lb=(!w||q&&q.u>=w.u?q:w)||null;
     for(const m of ['levels','solved','missbest'])o[m]=Object.fromEntries(Object.entries(o[m]).sort((p,q)=>p[0]-q[0]));
     return o}
   function snap(){const levels={};for(let i=0;i<P.length;i++){const v=store.get('state'+i,null);if(v)levels[i]=v}
-    return {levels,solved:store.get('solved',{}),missbest:store.get('missbest',{}),settings:{cur:store.get('cur',0),auto:store.get('auto',true),palette:store.get('palette','sunlit'),u:store.get('setU',0)}}}
+    return {levels,solved:store.get('solved',{}),missbest:store.get('missbest',{}),settings:{cur:store.get('cur',0),auto:store.get('auto',true),palette:store.get('palette','sunlit'),u:store.get('setU',0)},lb:store.get('lb',null)}}
   const J=JSON.stringify;
   function apply(m,l){
     let curChanged=false;
     for(const k in m.levels)if(J(m.levels[k])!==J(l.levels[k])){store.set('state'+k,m.levels[k]);store.set('seeded'+k,true);if(+k===cur)curChanged=true}
     store.set('solved',m.solved);store.set('missbest',m.missbest);solvedMap=m.solved;missMap=m.missbest;
     const s=m.settings;if(s&&(s.u||0)>(l.settings.u||0)){store.set('auto',s.auto);store.set('setU',s.u);autoX=s.auto;setAuto();store.set('cur',s.cur);if(s.palette&&s.palette!==l.settings.palette){store.set('palette',s.palette);setPalette(s.palette)}}
+    Board.adopt(m.lb);
     $('lvlOk').hidden=solvedMap[cur]==null;
     const busyUI=document.querySelector('dialog[open]:not(#syncDlg)')||ptr;
     if(first&&s&&s.cur!==cur&&s.cur<P.length&&!busyUI)load(s.cur);
@@ -576,6 +658,7 @@ const Sync=(()=>{
   return Object.assign(S,{init,soon,paint,merge,run})})();
 load(cur);
 Sync.init();
+Board.init();
 if(!store.get('seenHelp',false)&&!Object.keys(solvedMap).length){pauseClock();$('helpDlg').showModal()}
 }
 </script>
