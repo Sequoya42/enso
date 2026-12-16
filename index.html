@@ -158,7 +158,7 @@ dialog h2{margin:0;font-size:28px;line-height:1.1}
 .lb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb b{font-variant-numeric:tabular-nums}.lb small{color:var(--soft);font-weight:400}
 #winLb .lb li{padding:4px 12px;font-size:14px}#winLb .more{display:block;text-align:center;color:var(--soft);font-size:13px;margin-top:6px;text-decoration:underline}
 .tabs{display:flex;gap:4px;background:var(--card2);border-radius:999px;padding:4px;margin:8px 0 14px}
-.tabs button{flex:1;min-height:40px;border-radius:999px;font-weight:600;font-size:14px;color:var(--soft);white-space:nowrap}
+.tabs button{flex:auto;padding:0 6px;min-height:40px;border-radius:999px;font-weight:600;font-size:14px;color:var(--soft);white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink)}
 #lbForm{display:flex;gap:8px;margin:12px 0 4px}#lbForm input{flex:1;min-width:0;min-height:48px;border:2px solid var(--card2);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 16px}
 #lbForm input:focus{outline:none;border-color:var(--acc)}
@@ -183,7 +183,7 @@ dialog h2{margin:0;font-size:28px;line-height:1.1}
 .conf{position:absolute;top:-20px;width:18px;height:18px;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(420px) rotate(260deg);opacity:0}}
 </style>
-<dialog id="lvlDlg" aria-label="Levels"><div class="dh"><h2>Levels</h2><button class="ib" id="closeLvl" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs" role="tablist"><button role="tab" data-t="levels">Levels</button><button role="tab" data-t="level" id="lbTab"></button><button role="tab" data-t="top">Overall</button></div><div id="lvlPane"><p class="sub" id="lvlSum"></p><div id="lvlList"></div></div><div id="lbPane" hidden><div id="lbList" aria-live="polite"></div><div id="lbMe"></div></div></dialog>
+<dialog id="lvlDlg" aria-label="Levels"><div class="dh"><h2>Levels</h2><button class="ib" id="closeLvl" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="tabs" role="tablist"><button role="tab" data-t="levels">Levels</button><button role="tab" data-t="level" id="lbTab"></button><button role="tab" data-t="top">Leaderboard</button></div><div id="lvlPane"><p class="sub" id="lvlSum"></p><div id="lvlList"></div></div><div id="lbPane" hidden><div id="lbList" aria-live="polite"></div><div id="lbMe"></div></div></dialog>
 <dialog id="winDlg" aria-label="Solved"><div class="stars" id="stars"></div><h2 id="winTitle">Perfect harmony</h2><p class="sub" id="winSub"></p><p class="sub" id="winTot" style="font-size:13px;margin-top:2px"></p><div class="wstats"><div>Time<b id="wTime"></b></div><div>Best<b id="wBest"></b></div><div>Mistakes<b id="wMiss"></b></div></div><button id="winLb" hidden></button><div class="row"><button class="btn" id="stayBtn">Stay</button><button class="btn" id="randBtn">Random</button><button class="btn pri" id="nextBtn" autofocus>Next level</button></div></dialog>
 <dialog id="helpDlg" aria-label="How to play"><div class="dh"><h2>How to play</h2><button class="ib" id="closeHelp" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <p class="sub">Place exactly one ensō in every row, every column and every colour.</p>
@@ -250,15 +250,18 @@ const store={get(k,d){try{const v=localStorage.getItem('cq3_'+k);return v?JSON.p
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 let solvedMap=store.get('solved',{});
 let missMap=store.get('missbest',{});
+/* first solve per level, what the leaderboard ranks: [time,mistakes,at]. Levels solved before this existed use their bests, at 0. */
+function fillFirst(f,solved,missb){for(const k in solved)f[k]??=[solved[k],missb[k]??0,0];return f}
+let firstMap=fillFirst(store.get('first',{}),solvedMap,missMap);
 let cur=store.get('cur',null);if(cur==null)cur=Object.keys(solvedMap).length?0:T0;if(cur>=P.length)cur=0;
-let st,hist,t0,timer,won,elapsed,miss=0,cells;
+let st,hist,t0,timer,won,elapsed,miss=0,cells,pre=[0,0]; // pre: time and mistakes from before a Restart
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function load(i){
   cur=i;setSetting('cur',i);const p=P[i];const n=p.n;COLORS=assign(p);
   let saved=store.get('state'+i,null);
   if(SEED[i]&&!store.get('seeded'+i,false)){saved=JSON.parse(JSON.stringify(SEED[i]));store.set('seeded'+i,true);store.set('state'+i,saved)}
   if(!saved&&i===0){try{const o=JSON.parse(localStorage.getItem('cq_state0'));if(o&&o.s.length===n*n){o.s=o.s.map((v,k)=>v===2&&p.s[Math.floor(k/n)]!==k%n?0:v);saved=o}}catch(e){}}
-  st=saved&&saved.s.length===n*n?saved.s:new Array(n*n).fill(0);elapsed=saved?saved.t:0;miss=saved&&saved.m||0;
+  st=saved&&saved.s.length===n*n?saved.s:new Array(n*n).fill(0);elapsed=saved?saved.t:0;miss=saved&&saved.m||0;pre=saved&&saved.p||[0,0];
   hist=[];won=false;
   $('lvlName').textContent=isT(i)?'T'+(i-T0+1):i+1;document.querySelector('.lv .lw').hidden=isT(i);$('tip').hidden=!isT(i);$('tip').innerHTML=isT(i)?`<b>Tutorial ${i-T0+1} of 5</b> · ${TIPS[i-T0]}`:'';$('lvlSize').textContent=n+'×'+n;
   const b=$('board');b.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
@@ -281,7 +284,7 @@ const paused=()=>document.hidden||$('helpDlg').open||$('lvlDlg').open||$('syncDl
 function startClock(){clearInterval(timer);timer=0;if(won||paused())return;t0=Date.now()-elapsed*1000;timer=setInterval(tick,1000)}
 function tick(){if(won||paused())return;elapsed=Math.floor((Date.now()-t0)/1000);$('time').textContent=fmt(elapsed)}
 function pauseClock(){if(!won&&timer){elapsed=Math.floor((Date.now()-t0)/1000)}clearInterval(timer);timer=0;save()}
-const save=()=>{const o={s:st,t:elapsed,m:miss},p=store.get('state'+cur,null);
+const save=()=>{const o={s:st,t:elapsed,m:miss,p:pre},p=store.get('state'+cur,null);
   if(p&&p.t===o.t&&p.m===o.m&&p.s.join()===o.s.join())return;o.u=Date.now();store.set('state'+cur,o);markDirty()};
 function setSetting(k,v){const p=store.get(k,null);if(p===v)return;store.set(k,v);if(p!==null||k!=='cur'){store.set('setU',Date.now());markDirty()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseClock();else startClock()});
@@ -328,6 +331,7 @@ function render(){
 }
 function win(){
   won=true;tick();clearInterval(timer);timer=0;ptr=null;kcHide();
+  if(!firstMap[cur]){firstMap[cur]=[elapsed+pre[0],miss+pre[1],Date.now()];store.set('first',firstMap)}
   const prev=solvedMap[cur];solvedMap[cur]=Math.min(prev??1e9,elapsed);store.set('solved',solvedMap);
   missMap[cur]=Math.min(missMap[cur]??99,miss);store.set('missbest',missMap);
   save();markDirty();Sync.soon(500);Board.won(cur);$('lvlOk').hidden=false;
@@ -444,7 +448,7 @@ let armT;function disarm(){clearTimeout(armT);$('reset').classList.remove('arm')
 $('reset').onclick=()=>{
   if(!st.some(v=>v)&&!miss)return;
   if(!$('reset').classList.contains('arm')){$('reset').classList.add('arm');$('rsTxt').textContent='Sure?';armT=setTimeout(disarm,2500);return}
-  disarm();hist.push(st.slice());st=st.map(()=>0);miss=0;won=false;elapsed=0;$('time').textContent='0:00';startClock();render();toast('Fresh start')};
+  disarm();hist.push(st.slice());st=st.map(()=>0);pre=[pre[0]+elapsed,pre[1]+miss];miss=0;won=false;elapsed=0;$('time').textContent='0:00';startClock();render();toast('Fresh start')};
 $('auto').onclick=()=>{autoX=!autoX;setSetting('auto',autoX);setAuto();
   if(!autoX||won){toast(autoX?'Auto ✕ on':'Auto ✕ off');return}
   // turning it back on: re-mark around every ensō already on the board (empty cells only; trial marks are kept)
@@ -487,7 +491,7 @@ for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e
 function markDirty(){store.set('gdirty',true);Sync.gen++;Sync.paint()}
 /* ---------- leaderboard ----------
    Opt-in. cq3_lb = {id,key,name,u} (or {u} after leaving), synced with the progress file, newest u wins.
-   cq3_lbsent = best times the server already has; anything better in solvedMap gets sent on the next flush. */
+   cq3_lbsent2 = levels the server already has; any other first solve gets sent on the next flush. */
 const Board=(()=>{
   const API='https://enso-board.dasequoya.workers.dev';
   const me=()=>{const l=store.get('lb',null);return l&&l.id?l:null};
@@ -499,16 +503,16 @@ const Board=(()=>{
       const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d}
     finally{clearTimeout(to)}}
   const auth=l=>({id:l.id,key:l.key});
-  const setMe=l=>{store.set('lb',l);store.set('lbsent',{});markDirty();Sync.soon(500)};
+  const setMe=l=>{store.set('lb',l);store.set('lbsent2',{});markDirty();Sync.soon(500)};
   async function send(){
-    const l=me();if(!l)return;const sent=store.get('lbsent',{}),d={};
-    for(const k in solvedMap)if(!isT(+k)&&!(sent[k]<=solvedMap[k]))d[k]=solvedMap[k];
+    const l=me();if(!l)return;const sent=store.get('lbsent2',{}),d={};
+    for(const k in firstMap)if(!isT(+k)&&!sent[k])d[k]=firstMap[k].slice(0,2);
     if(!Object.keys(d).length)return;
-    try{await api('/scores','POST',{...auth(l),scores:d});if(me()?.id===l.id)store.set('lbsent',{...store.get('lbsent',{}),...d})}
+    try{await api('/scores','POST',{...auth(l),scores:d});if(me()?.id===l.id)store.set('lbsent2',{...store.get('lbsent2',{}),...d})}
     catch(e){if(e.status===403&&me()?.id===l.id){setMe({u:Date.now()});foot()}throw e}}
   const flush=()=>flying=(flying||Promise.resolve()).then(send).catch(()=>{});
-  const row=(r,i,val)=>`<li class="${me()?.name===r.name?'me':''}"><i>${i+1}</i><span>${esc(r.name)}</span>${val(r)}</li>`;
-  const tVal=r=>`<b>${fmt(r.time)}</b>`,sVal=r=>`<small>avg ${fmt(r.avg)}</small><b>${r.solved} solved</b>`;
+  const row=(r,i,val,sub='')=>`<li class="${me()?.name===r.name?'me':''}"><i>${i+1}</i><span>${esc(r.name)}${sub&&sub(r)}</span>${val(r)}</li>`;
+  const mis=m=>`<small>${m?m+' mistake'+(m>1?'s':''):'flawless'}</small>`,tVal=r=>`${mis(r.miss)}<b>${fmt(r.time)}</b>`,sVal=r=>`<b>${r.solved} solved</b>`,sSub=r=>`<br><small>avg ${fmt(r.avg)} · </small>${mis(r.miss)}`;
   async function won(i){
     const el=$('winLb'),q=++wreq;el.hidden=true;if(isT(i))return;
     await flush();let rows;try{rows=await api('/level/'+i)}catch(e){return}
@@ -520,16 +524,16 @@ const Board=(()=>{
     if(!top&&isT(i)){el.innerHTML='<p class="sub">Tutorial levels have no leaderboard.</p>';return}
     el.innerHTML='<p class="sub">Loading…</p>';await flush();
     let h;try{const rows=await api(top?'/top':'/level/'+i);
-      h=rows.length?`<ol class="lb">${rows.map((r,k)=>row(r,k,top?sVal:tVal)).join('')}</ol>`:`<p class="sub">${top?'Nobody here yet.':'Nobody has posted a time here yet.'}</p>`}
+      h=rows.length?`<ol class="lb">${rows.map((r,k)=>row(r,k,top?sVal:tVal,top?sSub:'')).join('')}</ol>`:`<p class="sub">${top?'Nobody here yet.':'Nobody has posted a time here yet.'}</p>`}
     catch(e){h="<p class=\"sub\">Couldn't reach the leaderboard.</p>"}
     if(q===req)el.innerHTML=h}
   function foot(){
     const l=me(),el=$('lbMe');
-    if(l&&!editing){el.innerHTML=`<p class="sub" style="margin-top:12px;text-align:center;font-size:14px">Playing as <b style="color:var(--ink)">${esc(l.name)}</b><br><button class="lnk" id="lbEdit">Change name</button> · <button class="lnk" id="lbLeave">Leave</button></p>`;
+    if(l&&!editing){el.innerHTML=`<p class="sub" style="margin-top:12px;text-align:center;font-size:14px">Only your first solve counts, restarts included.<br>Playing as <b style="color:var(--ink)">${esc(l.name)}</b><br><button class="lnk" id="lbEdit">Change name</button> · <button class="lnk" id="lbLeave">Leave</button></p>`;
       $('lbEdit').onclick=()=>{editing=true;foot();$('lbName').focus()};
       $('lbLeave').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete my times?';return}
         b.disabled=true;Promise.resolve(flying).then(()=>api('/me','DELETE',auth(l))).then(()=>{setMe({u:Date.now()});foot();list()},()=>{b.disabled=false;b.textContent="Didn't work, retry"})};return}
-    el.innerHTML=`<form id="lbForm"><input id="lbName" maxlength="16" required placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${l?esc(l.name):''}"><button class="btn pri">${l?'Save':'Join'}</button></form><p class="sub" id="lbMsg" role="status" style="font-size:13px">${l?'':'Your name and best times will be visible to anyone with the game.'}</p>`;
+    el.innerHTML=`<form id="lbForm"><input id="lbName" maxlength="16" required placeholder="Your name" aria-label="Your name" autocomplete="nickname" value="${l?esc(l.name):''}"><button class="btn pri">${l?'Save':'Join'}</button></form><p class="sub" id="lbMsg" role="status" style="font-size:13px">${l?'':'Your name, first-solve times and mistakes will be visible to anyone with the game.'}</p>`;
     $('lbForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),name=$('lbName').value;b.disabled=true;
       const a=l?auth(l):store.get('lbnew',null)||{id:crypto.randomUUID(),key:crypto.randomUUID()};if(!l)store.set('lbnew',a); // kept until confirmed, so a lost reply can't strand the name
       try{const r=await api('/me','PUT',{...a,name});const n={...a,name:r.name,u:Date.now()};
@@ -537,14 +541,14 @@ const Board=(()=>{
         editing=false;foot();list()}
       catch(x){b.disabled=false;$('lbMsg').textContent=x.status===409?'That name is taken.':x.status===400?'Pick a name of 1 to 16 characters.':"Couldn't reach the leaderboard."}}}
   function tab(t){view=t;editing=false;
-    $('lbTab').textContent=isT(cur)?'This level':lbl(cur);
+    $('lbTab').textContent=isT(cur)?'This level':lbl(cur)+' times';
     for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
     $('lvlPane').hidden=t!=='levels';$('lbPane').hidden=t==='levels';
     if(t!=='levels'){foot();list()}}
   function adopt(r){const l=store.get('lb',null);
     if(r&&JSON.stringify(r)!==JSON.stringify(l)){
       if(l&&l.id&&r.id&&l.id!==r.id)api('/me','DELETE',auth(l)).catch(()=>{}); // joined separately on two devices: keep one
-      if(!l||l.id!==r.id)store.set('lbsent',{});store.set('lb',r)}
+      if(!l||l.id!==r.id)store.set('lbsent2',{});store.set('lb',r)}
     flush()}
   function init(){
     document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
@@ -562,17 +566,19 @@ const Sync=(()=>{
     for(const k of new Set([...Object.keys(a.solved||{}),...Object.keys(b.solved||{})]))o.solved[k]=Math.min(a.solved?.[k]??1e9,b.solved?.[k]??1e9);
     for(const k of new Set([...Object.keys(a.missbest||{}),...Object.keys(b.missbest||{})]))o.missbest[k]=Math.min(a.missbest?.[k]??99,b.missbest?.[k]??99);
     for(const k of new Set([...Object.keys(a.levels||{}),...Object.keys(b.levels||{})])){const x=a.levels?.[k],y=b.levels?.[k];o.levels[k]=!y||x&&(x.u||0)>=(y.u||0)?x:y}
+    o.first={};for(const k of new Set([...Object.keys(a.first||{}),...Object.keys(b.first||{})])){const c=[a.first?.[k],b.first?.[k]].filter(Boolean);o.first[k]=c.sort((p,q)=>p[2]-q[2]||p[0]-q[0]||p[1]-q[1])[0]}
+    fillFirst(o.first,o.solved,o.missbest);
     const x=a.settings,y=b.settings;o.settings=!y||x&&(x.u||0)>=(y.u||0)?x:y;
     const q=a.lb,w=b.lb;o.lb=(!w||q&&q.u>=w.u?q:w)||null;
-    for(const m of ['levels','solved','missbest'])o[m]=Object.fromEntries(Object.entries(o[m]).sort((p,q)=>p[0]-q[0]));
+    for(const m of ['levels','solved','missbest','first'])o[m]=Object.fromEntries(Object.entries(o[m]).sort((p,q)=>p[0]-q[0]));
     return o}
   function snap(){const levels={};for(let i=0;i<P.length;i++){const v=store.get('state'+i,null);if(v)levels[i]=v}
-    return {levels,solved:store.get('solved',{}),missbest:store.get('missbest',{}),settings:{cur:store.get('cur',0),auto:store.get('auto',true),palette:store.get('palette','sunlit'),u:store.get('setU',0)},lb:store.get('lb',null)}}
+    return {levels,solved:store.get('solved',{}),missbest:store.get('missbest',{}),first:firstMap,settings:{cur:store.get('cur',0),auto:store.get('auto',true),palette:store.get('palette','sunlit'),u:store.get('setU',0)},lb:store.get('lb',null)}}
   const J=JSON.stringify;
   function apply(m,l){
     let curChanged=false;
     for(const k in m.levels)if(J(m.levels[k])!==J(l.levels[k])){store.set('state'+k,m.levels[k]);store.set('seeded'+k,true);if(+k===cur)curChanged=true}
-    store.set('solved',m.solved);store.set('missbest',m.missbest);solvedMap=m.solved;missMap=m.missbest;
+    store.set('solved',m.solved);store.set('missbest',m.missbest);solvedMap=m.solved;missMap=m.missbest;firstMap=m.first;store.set('first',firstMap);
     const s=m.settings;if(s&&(s.u||0)>(l.settings.u||0)){store.set('auto',s.auto);store.set('setU',s.u);autoX=s.auto;setAuto();store.set('cur',s.cur);if(s.palette&&s.palette!==l.settings.palette){store.set('palette',s.palette);setPalette(s.palette)}}
     Board.adopt(m.lb);
     $('lvlOk').hidden=solvedMap[cur]==null;

@@ -15,8 +15,8 @@ async function route(req,env){
   if(m==='GET'){
     const l=path.match(/^\/level\/(\d{1,3})$/);
     if(l){if(+l[1]>=LEVELS)return out({error:'level'},400);
-      return out((await db.prepare('SELECT p.name,s.time FROM scores s JOIN players p ON p.id=s.player WHERE s.level=? ORDER BY s.time,s.at LIMIT ?').bind(+l[1],TOP).all()).results)}
-    if(path==='/top')return out((await db.prepare('SELECT p.name,COUNT(*) solved,CAST(ROUND(AVG(s.time)) AS INTEGER) avg FROM scores s JOIN players p ON p.id=s.player GROUP BY p.id ORDER BY solved DESC,AVG(s.time) LIMIT ?').bind(TOP).all()).results);
+      return out((await db.prepare('SELECT p.name,s.time,s.miss FROM scores s JOIN players p ON p.id=s.player WHERE s.level=? ORDER BY s.time,s.miss,s.at LIMIT ?').bind(+l[1],TOP).all()).results)}
+    if(path==='/top')return out((await db.prepare('SELECT p.name,COUNT(*) solved,CAST(ROUND(AVG(s.time)) AS INTEGER) avg,SUM(s.miss) miss FROM scores s JOIN players p ON p.id=s.player GROUP BY p.id ORDER BY solved DESC,AVG(s.time) LIMIT ?').bind(TOP).all()).results);
     return out({error:'not found'},404)}
   if(!(m==='PUT'&&path==='/me'||m==='DELETE'&&path==='/me'||m==='POST'&&path==='/scores'))return out({error:'not found'},404);
   if(!(await env.RL.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success)return out({error:'slow down'},429);
@@ -34,6 +34,6 @@ async function route(req,env){
     if(me)await db.batch([db.prepare('DELETE FROM scores WHERE player=?').bind(b.id),db.prepare('DELETE FROM players WHERE id=?').bind(b.id)]);
     return out({ok:true})}
   if(!me)return out({error:'unknown player'},403);
-  const ok=Object.entries(b.scores||{}).filter(([l,t])=>/^\d{1,3}$/.test(l)&&+l<LEVELS&&Number.isInteger(t)&&t>=MIN&&t<=MAX);
-  if(ok.length)await db.prepare('INSERT INTO scores(player,level,time,at) SELECT ?1,CAST(key AS INTEGER),value,?2 FROM json_each(?3) WHERE true ON CONFLICT(player,level) DO UPDATE SET time=excluded.time,at=excluded.at WHERE excluded.time<scores.time').bind(b.id,Date.now(),JSON.stringify(Object.fromEntries(ok))).run();
+  const ok=Object.entries(b.scores||{}).filter(([l,t])=>/^\d{1,3}$/.test(l)&&+l<LEVELS&&Array.isArray(t)&&Number.isInteger(t[0])&&t[0]>=MIN&&t[0]<=MAX&&Number.isInteger(t[1])&&t[1]>=0&&t[1]<=999);
+  if(ok.length)await db.prepare(`INSERT OR IGNORE INTO scores(player,level,time,miss,at) SELECT ?1,CAST(key AS INTEGER),json_extract(value,'$[0]'),json_extract(value,'$[1]'),?2 FROM json_each(?3)`).bind(b.id,Date.now(),JSON.stringify(Object.fromEntries(ok))).run();
   return out({ok:true})}
